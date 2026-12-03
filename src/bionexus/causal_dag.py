@@ -476,6 +476,8 @@ class CausalDAG:
         2. Exclusion Restriction: Instrument affects outcome ONLY through treatment
            (no direct Z -> Y edge, and all directed paths from Z to Y pass through treatment).
         3. Independence / Unconfoundedness: Instrument is independent of unmeasured confounders of (T, Y).
+        4. No forbidden conditioning on the total-effect route: conditioning_set must not contain
+           treatment, outcome, or any descendant of treatment or outcome (e.g. mediators).
         """
         violations: List[str] = []
         conditioned = set(conditioning_set or set())
@@ -525,8 +527,41 @@ class CausalDAG:
                 f"Instrument '{instrument}' shares unblocked confounders with outcome: {open_zy}"
             )
 
+        # 4. Forbidden conditioning variables on the total-effect IV route:
+        # conditioning on treatment, outcome, or any descendant of treatment or outcome
+        # (including mediators on treatment -> ... -> outcome and post-outcome nodes)
+        # blocks causal paths or induces post-treatment/post-outcome bias.
+        treatment_descendants = self.descendants(treatment)
+        outcome_descendants = self.descendants(outcome)
+        forbidden_conditioning = (
+            {treatment, outcome} | treatment_descendants | outcome_descendants
+        )
+        forbidden_conditioned = sorted(conditioned & forbidden_conditioning)
+        if forbidden_conditioned:
+            mediators_conditioned = [
+                node
+                for node in forbidden_conditioned
+                if node in treatment_descendants and outcome in self.descendants(node)
+            ]
+            if mediators_conditioned:
+                violations.append(
+                    f"{CausalViolationType.MEDIATOR_OVERADJUSTMENT.value}: "
+                    f"Conditioning set contains mediator(s) on the total-effect IV route "
+                    f"from '{treatment}' to '{outcome}': {mediators_conditioned}"
+                )
+            other_forbidden = [
+                node for node in forbidden_conditioned if node not in mediators_conditioned
+            ]
+            if other_forbidden:
+                violations.append(
+                    f"{CausalViolationType.DESCENDANT_OF_TREATMENT_ADJUSTED.value}: "
+                    f"Conditioning set contains forbidden variable(s) on or downstream of "
+                    f"the '{treatment}' -> '{outcome}' IV route: {other_forbidden}"
+                )
+
         details["directed_paths_to_treatment"] = directed_zt
         details["open_instrument_backdoors"] = open_zy
+        details["forbidden_conditioning_nodes"] = forbidden_conditioned
 
         return len(violations) == 0, violations, details
 
