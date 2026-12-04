@@ -133,13 +133,23 @@ def test_frozen_surface_resolves_and_does_not_include_experimental_execution():
 
 def test_ga_gate_precedes_publication_and_is_not_optional():
     workflow = yaml.load((ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
-    steps = workflow["jobs"]["build-and-release"]["steps"]
-    gate_index = next(i for i, s in enumerate(steps) if "check_release_contract.py" in s.get("run", ""))
-    publish_index = next(i for i, s in enumerate(steps) if s.get("uses", "").startswith("softprops/action-gh-release@"))
-    gate = steps[gate_index]
-    assert gate_index < publish_index
+    jobs = workflow["jobs"]
+    steps = jobs["verify-and-build"]["steps"]
+    gate = next(s for s in steps if "evals/audit_de/benchmark.py" in s.get("run", ""))
+    assert "--wheel dist/*.whl" in gate["run"] and "|| true" not in gate["run"]
     assert "if" not in gate and "continue-on-error" not in gate
-    assert "|| true" not in gate["run"]
+    assert jobs["github-release"]["needs"] == "verify-and-build"
+    publish = jobs["pypi-publish"]
+    assert publish["needs"] == "github-release"
+    assert publish["environment"]["name"] == "pypi"
+    assert publish["permissions"] == {"id-token": "write"}
+    assert "push" in publish["if"] and "-rc." in publish["if"]
+    assert "pypa/gh-action-pypi-publish@release/v1" in [step.get("uses") for step in publish["steps"]]
+
+
+def test_optional_maintainer_agreement_is_distinct_from_frozen_interface(release_root):
+    assert check_release(release_root, "1.0.0", require_activation=False)["status"] == "FROZEN_SCOPE_VALID"
+    assert check_release(release_root, "1.0.0")["status"] == "BLOCKED"
 
 
 def test_support_contract_rejects_duplicate_keys(release_root):

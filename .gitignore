@@ -166,3 +166,8 @@ review/**/numba-cache/
 review/**/numba-cache-*/
 review/**/mpl-*/
 validation/runs/
+
+# Published audit-de reference inputs and measured reports.
+!evals/audit_de/fixtures/kang-cell-wilcoxon.h5ad
+!evals/audit_de/results/
+!evals/audit_de/results/*.json

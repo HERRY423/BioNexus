@@ -8,7 +8,7 @@ Whether you are wrapping an official bioinformatics package (e.g. `scanpy`, `squ
 
 ## 🏛️ 1. BioNexus Skill Anatomy
 
-Every BioNexus skill is encapsulated in a dedicated directory under `skills/<skill-name>/` and must follow this standard layout:
+Each skill has a directory under `skills/<skill-name>/`. Hosts discover the audit skills through `SKILL.md`. Optional reference packs use `SKILL.reference.md` and legacy packs use `SKILL.legacy.md`. Keep a pack's license with its scripts and references. [Inventory and attribution](../skills/README.md)
 
 ```text
 skills/<skill-name>/

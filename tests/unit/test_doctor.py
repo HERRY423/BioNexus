@@ -30,12 +30,14 @@ def test_doctor_reports_tier_and_forbids_clia():
     assert "single-cell-rna-qc" in report["core_skills"]
     names = {s["name"] for s in core_skills()}
     assert names == {
+        "single-cell-de-audit",
         "single-cell-rna-qc",
         "scvi-tools",
         "nextflow-development",
         "spatial-transcriptomics",
     }
-    assert "spatial-transcriptomics" in report["default_skills"]
+    assert "single-cell-de-audit" in report["default_skills"]
+    assert "spatial-transcriptomics" in report["reference_skills"]
     assert "external-evidence-audit" in report["default_skills"]
     assert "biologics-design" in report["legacy_skills"]
 

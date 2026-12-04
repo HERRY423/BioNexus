@@ -29,8 +29,10 @@ def _audit_code(
     """Audit analysis scripts/notebooks for static scientific bugs using analysis_audit."""
     try:
         from bionexus.analysis_audit import audit_analysis
+        from bionexus.de.rules.export_scripts import native_r_findings
 
         res = audit_analysis(code_path)
+        native_hits = native_r_findings(Path(code_path))
     except Exception as exc:
         logger.info("Analysis code audit failed: %s", exc)
         checks.append(
@@ -56,19 +58,27 @@ def _audit_code(
         )
         return
 
-    code_issue = False
+    findings.extend(native_hits)
+    code_issue = bool(native_hits)
     for f in res.findings:
-        if f.rule_id == "BFA-001" and not any(ef.rule_id == "BFA-001" for ef in findings):
+        if f.rule_id == "BFA-001" and not any(ef.rule_id == "BFA-001" and ef.category == FindingCategory.PSEUDOREPLICATION for ef in findings):
             code_issue = True
             findings.append(
                 DEFinding(
                     rule_id=f.rule_id,
                     severity=FindingSeverity.BLOCKER,
                     category=FindingCategory.PSEUDOREPLICATION,
-                    title="代码中存在细胞级伪重复调用 (Cell-level DE Call in Code)",
-                    impact_on_conclusion=f.message,
-                    step_or_location=f.location,
-                    minimal_fix=f.remedy,
+                    title="代码按细胞比较条件，可能造成伪重复",
+                    impact_on_conclusion=(
+                        "这段代码按条件比较细胞，未识别到供体级聚合。如果这张结果表来自该检验，"
+                        "同一供体的细胞可能被算作独立重复，显著性就不足以支持供体层面的组间差异。"
+                    ),
+                    step_or_location=f"{Path(code_path).name} ({f.location})",
+                    minimal_fix=(
+                        "先核对生成这张表的模型。比较供体层面的差异时，可在各细胞类型内按供体和条件汇总原始计数，再拟合预定的对比，"
+                        "也可使用考虑同一供体内细胞相关性的模型。细胞层面的排序可留作探索。"
+                    ),
+                    evidence_data={"code": f.evidence},
                 )
             )
         elif f.rule_id == "BFA-002" and not any(ef.rule_id == "BFA-002" for ef in findings):

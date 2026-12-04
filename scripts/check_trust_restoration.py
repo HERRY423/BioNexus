@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORD = "review/trust-restoration-2026-09-19/CORRECTIONS-scientific-audit.json"
+RECORD = "review/trust-restoration-2026-09-19/CORRECTIONS-flagship-de.json"
 
 
 def check(root: Path, record: str = RECORD) -> dict[str, Any]:
@@ -27,21 +27,24 @@ def check(root: Path, record: str = RECORD) -> dict[str, Any]:
 
     try:
         corrections = json.loads(artifact_bytes(record))
-        prior = corrections.get("supersedes")
-        seen = {(root / record).resolve()}
-        while prior:
-            prior_path = (root / prior["path"]).resolve()
-            if prior_path in seen:
-                raise ValueError("Cycle in correction history")
-            seen.add(prior_path)
-            prior_bytes = artifact_bytes(prior["path"])
-            if hashlib.sha256(prior_bytes).hexdigest() != prior["sha256"]:
-                errors.append("Prior correction record changed")
-                break
-            prior_record = json.loads(prior_bytes)
-            if not isinstance(prior_record, dict):
-                raise ValueError("Invalid prior correction record")
-            prior = prior_record.get("supersedes")
+        def check_parents(record_data: dict[str, Any], ancestry: set[Path]) -> None:
+            for parent_key in ("supersedes", "parallel_predecessor"):
+                prior = record_data.get(parent_key)
+                if prior is None:
+                    continue
+                prior_path = (root / prior["path"]).resolve()
+                if prior_path in ancestry:
+                    raise ValueError("Cycle in correction history")
+                prior_bytes = artifact_bytes(prior["path"])
+                if hashlib.sha256(prior_bytes).hexdigest() != prior["sha256"]:
+                    errors.append("Prior correction record changed")
+                    continue
+                prior_record = json.loads(prior_bytes)
+                if not isinstance(prior_record, dict):
+                    raise ValueError("Invalid prior correction record")
+                check_parents(prior_record, ancestry | {prior_path})
+
+        check_parents(corrections, {(root / record).resolve()})
         if corrections.get("scientific_authorization") != "NONE":
             errors.append("Correction must not authorize scientific claims")
         if not corrections.get("records"):

@@ -37,14 +37,15 @@ def test_load_pipeline_config():
             path.unlink()
 
 
-def test_discoverable_skills_exclude_legacy():
-    names = discoverable_skill_names(PROJECT_ROOT / "skills")
-    assert "single-cell-rna-qc" in names
-    assert "spatial-transcriptomics" in names
-    assert "start" in names
-    assert "biologics-design" not in names
-    assert "variant-interpretation" not in names
-    assert names == DEFAULT_SKILLS
+@pytest.mark.parametrize("root", [PROJECT_ROOT / "skills", PROJECT_ROOT / "plugins" / "bionexus" / "skills"])
+def test_host_discovery_exposes_audit_skills(root):
+    assert discoverable_skill_names(root) == DEFAULT_SKILLS == {
+        "start", "single-cell-de-audit", "provenance-and-audit", "external-evidence-audit",
+    }
+    for pack in ("single-cell-rna-qc", "scvi-tools", "instrument-data-to-allotrope",
+                 "nextflow-development", "scientific-problem-selection"):
+        assert (root / pack / "SKILL.reference.md").is_file()
+        assert (root / pack / "LICENSE.txt").is_file()
 
 
 def test_inspect_flags_loglike_and_batch_keys():

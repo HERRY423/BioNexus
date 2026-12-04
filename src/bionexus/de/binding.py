@@ -12,6 +12,8 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
+from bionexus.de.adapters import ROLE_ALIASES, result_columns
+from bionexus.de.adapters import key as column_key
 from bionexus.de.models import (
     CELL_LEVEL_DE_METHODS,
     DE_SUCCESS_FIT_STATUSES,
@@ -23,6 +25,7 @@ from bionexus.de.models import (
     FindingCategory,
     FindingSeverity,
 )
+from bionexus.de.parsers import read_export
 
 if TYPE_CHECKING:
     import numpy as np
@@ -57,6 +60,7 @@ def _collect_execution_record(
     code_path: Optional[Union[str, Path]],
     findings: List[DEFinding],
     supplied_execution: Optional[Union[Dict[str, Any], ExecutionRecord, str, Path]] = None,
+    condition_key: Optional[str] = None,
 ) -> ExecutionRecord:
     """Collect facts that may be stated in past tense, taken only from supplied artifacts."""
     facts: List[str] = []
@@ -125,19 +129,15 @@ def _collect_execution_record(
             f"groupby={groupby!r}, corr_method={fdr_method!r}."
         )
         method_key = str(method or "").lower().replace("-", "_")
-        condition_like = any(
-            token in groupby.lower()
-            for token in ("condition", "treatment", "group", "genotype", "stim", "disease")
-        )
+        condition_like = (groupby == condition_key if condition_key else
+                          column_key(groupby) in {column_key(c) for c in ROLE_ALIASES["condition"]})
         if method_key.replace("_", "-") in CELL_LEVEL_DE_METHODS or method_key in {
             m.replace("-", "_") for m in CELL_LEVEL_DE_METHODS
         }:
+            facts.append("This is a cell-level ranking method; donor-level count-model testing was not recorded.")
             if condition_like:
                 cell_level = True
                 aggregation = "cell"
-                facts.append(
-                    "This is a cell-level ranking method; donor-level count-model testing was not recorded."
-                )
 
     if de_df is not None and pd is not None and not de_df.empty:
         cols = {str(c).lower().replace("_", "") for c in de_df.columns}
@@ -148,7 +148,7 @@ def _collect_execution_record(
                 f"DE table columns match count-model format markers ({format_markers}); "
                 "format recognized, but table headers alone do not verify execution binding."
             )
-        if "padj" in cols or "pvalsadj" in cols or "fdr" in cols or "qval" in cols:
+        if result_columns(de_df).get("padj"):
             fdr_method = fdr_method or "adjusted_p_present"
             facts.append("An adjusted p-value / FDR column is present in the supplied DE table.")
         if de_source == "de_table" and source == "none":
@@ -372,8 +372,7 @@ def _verify_execution_binding(
                     result_bytes = Path(de_table).read_bytes()
                     actual_file_hash = hashlib.sha256(result_bytes).hexdigest().lower()
                     if pd is not None:
-                        sep = "\t" if Path(de_table).suffix.lower() in (".tsv", ".txt") else ","
-                        bound_frame = pd.read_csv(io.BytesIO(result_bytes), sep=sep)
+                        bound_frame = read_export(io.BytesIO(result_bytes))
                         if de_df is None or not bound_frame.equals(de_df):
                             binding_issues.append("哈希对应结果内容与本次已读取的表格不一致")
                 except Exception as exc:
@@ -512,8 +511,7 @@ def _verify_execution_binding(
                 metadata_bytes = metadata_path.read_bytes()
                 actual_metadata_hash = hashlib.sha256(metadata_bytes).hexdigest().lower()
                 if pd is not None:
-                    sep = "\t" if metadata_path.suffix.lower() in (".tsv", ".txt") else ","
-                    bound_metadata = pd.read_csv(io.BytesIO(metadata_bytes), sep=sep)
+                    bound_metadata = read_export(io.BytesIO(metadata_bytes), metadata=True)
                     if actual_metadata_hash != expected_metadata_hash:
                         findings.append(
                             DEFinding(
@@ -671,11 +669,8 @@ def _audit_claim_vs_table_facts(
     }
 
     # Resolve gene column
-    gene_col = None
-    for cand in ["gene", "symbol", "names", "gene_name", "id"]:
-        if cand in de_df.columns:
-            gene_col = cand
-            break
+    columns = result_columns(de_df)
+    gene_col = columns.get("gene")
 
     table_genes = {}
     if gene_col:
@@ -684,17 +679,8 @@ def _audit_claim_vs_table_facts(
         table_genes = {str(g).upper(): str(g) for g in de_df.index}
 
     # Resolve padj and lfc columns
-    padj_col = None
-    for cand in ["padj", "pvals_adj", "pvalsadj", "adj_p", "fdr", "qval"]:
-        if cand in de_df.columns:
-            padj_col = cand
-            break
-
-    lfc_col = None
-    for cand in ["log2FoldChange", "log2foldchange", "logfoldchanges", "logfc", "lfc"]:
-        if cand in de_df.columns:
-            lfc_col = cand
-            break
+    padj_col = columns.get("padj")
+    lfc_col = columns.get("effect")
 
     # 1. Global null check
     has_global_null_claim = bool(

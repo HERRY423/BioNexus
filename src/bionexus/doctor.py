@@ -51,17 +51,19 @@ def run_doctor() -> Dict[str, Any]:
 
     tier = _tier(ready)
     next_actions: List[str] = ["read skills/start/SKILL.md"]
+    if ready["core_ready"]:
+        next_actions.append("review completed single-cell DE with bionexus audit-de --demo --bundle review-demo")
     if ready["scverse_ready"]:
-        next_actions.append("run skills/single-cell-rna-qc/scripts/scrna_pipeline.py on an .h5ad")
+        next_actions.append("optional QC reference: run skills/single-cell-rna-qc/scripts/scrna_pipeline.py on an .h5ad")
         next_actions.append("stop at numeric clusters + markers; do not invent cell types")
     else:
-        next_actions.append("pip install 'bionexus[goldchain]' before scRNA work")
+        next_actions.append("install the goldchain extra for the optional scRNA analysis pipeline")
     if ready["scvi_ready"]:
         next_actions.append("use skills/scvi-tools for batch integration after the gold chain")
     if ready["spatial_ready"]:
         next_actions.append("run skills/spatial-transcriptomics/scripts/spatial_pipeline.py on SpatialData/.h5ad")
     else:
-        next_actions.append("pip install 'bionexus[spatial]' before spatial gold-chain work")
+        next_actions.append("install the spatial extra for the optional spatial analysis pipeline")
 
     report = {
         "plugin_version": PLUGIN_VERSION,
@@ -72,6 +74,7 @@ def run_doctor() -> Dict[str, Any]:
         "versions": installed_vs_recommended(),
         "core_skills": [s["name"] for s in core_skills()],
         "default_skills": sorted(DEFAULT_SKILLS),
+        "reference_skills": sorted(s["name"] for s in SKILLS if s["name"] not in DEFAULT_SKILLS | LEGACY_SKILLS),
         "legacy_skills": sorted(LEGACY_SKILLS),
         "heuristic_skills": [s["name"] for s in SKILLS if s.get("tier") == "heuristic"],
         "allowed_next_actions": next_actions,

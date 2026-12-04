@@ -1,7 +1,7 @@
 {
   "name": "bionexus-reliability",
-  "version": "1.0.0-rc.9",
-  "description": "Scientific Reliability Layer for AI-Assisted Biology. Know what your evidence actually warrants: pre-submission shadow review of multi-donor single-cell differential expression, evidence gap location, and human scientific review support.",
+  "version": "1.0.0",
+  "description": "Pre-submission audit of multi-donor single-cell differential expression results for pseudoreplication, missing evidence and unsupported claims.",
   "author": {
     "name": "BioNexus Team",
     "url": "https://github.com/HERRY423/BioNexus"
@@ -10,21 +10,17 @@
   "repository": "https://github.com/HERRY423/BioNexus",
   "license": "Apache-2.0",
   "keywords": [
-    "bionexus",
-    "scientific-reliability",
-    "warrant-engine",
-    "bioinformatics",
     "single-cell",
     "differential-expression",
+    "pseudoreplication",
     "pseudobulk",
-    "reproducibility",
-    "mcp"
+    "scientific-audit"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "BioNexus",
-    "shortDescription": "The Scientific Reliability Layer for Agentic Biology",
-    "longDescription": "Scientific Reliability Layer for AI-Assisted Biology. Know what your evidence actually warrants: pre-submission shadow review of multi-donor single-cell differential expression, evidence gap location, and human scientific review support.",
+    "shortDescription": "Review multi-donor single-cell DE before submission",
+    "longDescription": "Pre-submission audit of multi-donor single-cell differential expression results for pseudoreplication, missing evidence and unsupported claims.",
     "developerName": "BioNexus Team",
     "category": "Science",
     "capabilities": [
@@ -34,9 +30,9 @@
     ],
     "websiteURL": "https://github.com/HERRY423/BioNexus",
     "defaultPrompt": [
-      "Audit evidence returned by another science plugin",
-      "Check whether this result warrants the proposed claim",
-      "Verify provenance, backend identity, and claim ceiling"
+      "Show me the single-cell DE audit demo",
+      "Check whether my DE analysis counted cells as independent donors",
+      "Review my results table and sample sheet against my manuscript claim"
     ]
   }
 }

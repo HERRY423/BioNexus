@@ -1,0 +1,9 @@
+# Python 3.12.14, used to regenerate both H5AD-derived datasets and fits.
+anndata==0.13.4
+numpy==2.5.4
+pandas==2.3.3
+scipy==1.18.1
+scanpy==1.12.4
+pydeseq2==0.5.4
+numba==0.68.0
+h5py==3.16.0

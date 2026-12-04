@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, List, Optional, Sequence
 
 import numpy as np
 
+from bionexus.de.adapters import result_columns
 from bionexus.de.models import (
     CheckRecord,
     CheckStatus,
@@ -20,7 +21,6 @@ from bionexus.de.models import (
     FindingSeverity,
     PIDecisionItem,
 )
-from bionexus.de.parsers import _match_column
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -110,8 +110,8 @@ def _audit_de_table(
     adjustment_method: Optional[str] = None,
 ) -> None:
     """Audit DE results table for probability validity, pseudoreplication p-value signatures, and FDR control."""
-    p_col = _match_column(de_df.columns, ["pvalue", "p_val", "pval", "p.value", "pvals"])
-    padj_col = _match_column(de_df.columns, ["padj", "p_val_adj", "qval", "p.adjusted", "fdr", "pvals_adj"])
+    columns = result_columns(de_df)
+    p_col, padj_col = columns.get("pvalue"), columns.get("padj")
 
     if p_col == padj_col:
         p_col = None
@@ -207,10 +207,11 @@ def _audit_de_table(
                 rule_id="BFA-003",
                 severity=FindingSeverity.HIGH_IMPACT,
                 category=FindingCategory.FDR_AND_TESTING,
-                title="缺失 FDR 多重假设检验校正 (Missing FDR / Adjusted P-value)",
-                impact_on_conclusion="差异分析结果表中仅报告了原始 p 值，未进行 Benjamini-Hochberg (FDR) 校正。单细胞转录组同时检验数万个基因，若仅以 p < 0.05 筛选，存在成百上千个假阳性基因被当做真实生物学发现的风险。",
-                step_or_location="Differential Expression Post-processing",
+                title="结果表缺少校正后的 P 值 (Missing adjusted P-value column)",
+                impact_on_conclusion="表中只识别到原始 P 值。仅凭这列数据无法核实哪些基因通过了多重检验校正。",
+                step_or_location=f"DE table column '{p_col}'",
                 minimal_fix=(
+                    "# 先从原分析导出校正后的 P 值。若需重新校正，使用预定检验集合的完整结果表。\n"
                     "from statsmodels.stats.multitest import multipletests\n"
                     f"_, padj, _, _ = multipletests(de_df['{p_col}'], method='fdr_bh')\n"
                     "de_df['padj'] = padj\n"
@@ -230,7 +231,7 @@ def _audit_de_table(
                     findings.append(
                         DEFinding(
                             rule_id="BFA-003b",
-                            severity=FindingSeverity.HIGH_IMPACT,
+                            severity=FindingSeverity.HIGH_IMPACT if (claim_text or structured_claims) else FindingSeverity.ADVISORY,
                             category=FindingCategory.FDR_AND_TESTING,
                             title="FDR 校正后无显著基因 (Zero DEGs Surviving Multiple Testing Correction)",
                             impact_on_conclusion=f"原始 p < 0.05 的行有 {sig_raw} 个；可估计的调整值中，达到 FDR < {fdr_threshold} 的行数为 0。仅凭原始 p 值不足以支持差异基因声明。",
@@ -264,20 +265,17 @@ def _audit_de_table(
                 findings.append(
                     DEFinding(
                         rule_id="BFA-001c",
-                        severity=FindingSeverity.HIGH_IMPACT,
+                        severity=FindingSeverity.ADVISORY,
                         category=FindingCategory.PSEUDOREPLICATION,
-                        title="极小 P 值诊断信号：提示需核验统计单位，非方法学无效充分条件 (Extreme P-value Diagnostic Signal)",
+                        title="极小 P 值诊断信号，需要核对检验单位",
                         impact_on_conclusion=(
-                            f"检测到 {zero_or_tiny_p} 个基因的 p 值低于 1e-100（最小 p={min_p}）。"
-                            "极小 P 值为诊断信号（diagnostic signal），提示需核验分析是否在单细胞级别直接检验（存在伪重复方差膨胀），"
-                            "而非方法学无效（methodological invalidity）的充分条件。"
-                            "在缺乏供体级执行凭证时提示核验；若供体级聚合已验证且无 p=0 极端截断，反映强生物学效应，降为 ADVISORY 审阅提示。"
+                            f"有 {zero_or_tiny_p} 条结果的 P 值低于 1e-100（最小值 {min_p:.2e}）。"
+                            "仅凭这些 P 值无法判定有伪重复。请核对模型如何处理同一供体的细胞，再查看效应量以判断差异有多大。"
                         ),
-                        step_or_location="DE table p-value column",
+                        step_or_location=f"DE table column '{p_col}'",
                         minimal_fix=(
-                            "# extreme P 是诊断信号，不是方法学无效的充分条件：\n"
-                            "# 1. 若实际已按供体级 Pseudobulk 分析，提供执行记录（execution_record）进行供体级凭证绑定，规则将降为 ADVISORY 审阅提示；\n"
-                            "# 2. 若实际检验直接在细胞级别（如 cell-level Wilcoxon/t-test）进行，则存在伪重复膨胀，应按供体聚合计数，或采用包含供体随机效应的模型。"
+                            "找到产生这张表的拟合记录，核对供体标识和模型设计。如果同一供体接受两种处理，还需核对配对项。"
+                            "如果检验把同一供体的细胞当作独立重复，请按供体建模后重新比较。"
                         ),
                         evidence_data={"tiny_p_count": int(zero_or_tiny_p), "min_p": float(min_p)},
                     )
@@ -294,7 +292,7 @@ def _audit_de_table(
                 )
             )
 
-    padj_finding = any(f.rule_id in {"BFA-003", "BFA-003b", "BFA-003c", "BFA-003d"} for f in findings)
+    padj_finding = any(f.rule_id in {"BFA-003", "BFA-003b", "BFA-003c", "BFA-003d"} and f.severity != FindingSeverity.ADVISORY for f in findings)
     if padj_finding:
         checks.append(
             CheckRecord(

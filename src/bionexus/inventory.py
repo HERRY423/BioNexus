@@ -6,8 +6,8 @@ Grades:
   refuse        — missing backend must abstain
   outline       — planning / routing text, not analysis
 
-Tiers (defect A — do not treat all 17 skills as equal):
-  core       — default route for real analyses
+Tiers describe implementations independently of host discovery:
+  core       — the DE review and maintained analysis implementations
   wrapper    — gold-standard CLI, used when the user names that job
   heuristic  — only after doctor and an explicit grade-C accept
   outline    — orientation / planning, never analysis
@@ -34,9 +34,18 @@ SKILLS: List[SkillRecord] = [
         "grade": "outline",
         "tier": "outline",
         "status": "canonical",
-        "does": "Orient the agent: inventory, local fallback vs peer capabilities, capability grades.",
+        "does": "Start a review of completed multi-donor single-cell DE results.",
         "does_not": "Run analyses or imply every listed method is implemented.",
         "backend": "none",
+    },
+    {
+        "name": "single-cell-de-audit",
+        "grade": "B",
+        "tier": "core",
+        "status": "canonical",
+        "does": "Check DE results, sample metadata and the proposed claim. Locate findings for human review.",
+        "does_not": "Fit the DE model or independently validate scientific claims.",
+        "backend": "bionexus.de_audit",
     },
     {
         "name": "scientific-problem-selection",

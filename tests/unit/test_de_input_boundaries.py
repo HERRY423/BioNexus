@@ -26,9 +26,32 @@ def test_batch_confounding_requires_batch_to_identify_condition(batches, confoun
 def test_unused_cell_type_category_is_not_an_observed_cluster():
     metadata = pd.DataFrame({"donor_id": list("abcdef"),
                              "condition": ["control"] * 3 + ["treated"] * 3,
+                             "cell_id": [f"cell-{i}" for i in range(6)],
                              "cell_type": pd.Categorical(["T"] * 6, categories=["T", "unused"])})
     result = audit_differential_expression(sample_metadata=metadata)
     assert not any(c.status == CheckStatus.PARSE_FAILED for c in result.checks)
+    assert result.cohort_summary["n_cells"] == 6
+    assert next(c for c in result.checks if c.check_id == "donor_imbalance").status == CheckStatus.ASSESSED
+
+
+@pytest.mark.parametrize("identifiers", [None, ["same"] * 16, [""] + list("abcdefghijklmno")])
+def test_paired_sample_rows_do_not_establish_cell_counts(identifiers):
+    metadata = pd.DataFrame({
+        "donor": list(range(8)) * 2,
+        "condition": ["ctrl"] * 8 + ["stim"] * 8,
+        "cell_type": ["T"] * 16,
+    })
+    if identifiers is not None:
+        metadata["cell_id"] = identifiers
+    result = audit_differential_expression(sample_metadata=metadata)
+    assert result.cohort_summary["n_metadata_rows"] == 16
+    assert result.cohort_summary["n_donors"] == 8
+    assert result.cohort_summary["conditions"] == {"ctrl": 8, "stim": 8}
+    assert "n_cells" not in result.cohort_summary
+    assert next(c for c in result.checks if c.check_id == "donor_imbalance").status == CheckStatus.MISSING_EVIDENCE
+    assert "细胞总数: 未知" in result.summary_text(use_color=False)
+    assert "**输入元数据行数**: 16" in result.to_markdown()
+    assert "**细胞总数 (Cells)**: 未知" in result.to_markdown()
 
 
 def audit_matrix(matrix, **extra):

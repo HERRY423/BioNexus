@@ -6,7 +6,10 @@ import importlib
 import subprocess
 import sys
 import zipfile
+from email.parser import BytesParser
 from pathlib import Path
+
+import yaml
 
 from bionexus.versions import VERSION
 
@@ -73,12 +76,24 @@ def test_wheel_package_contents_and_metadata(tmp_path):
     assert len(wheels) == 1
     with zipfile.ZipFile(wheels[0], "r") as z:
         names = z.namelist()
+        assert not any(name.startswith(("skills/", "plugins/")) for name in names)
         assert "bionexus/__init__.py" in names
         assert "bionexus/versions.py" in names
         assert "bionexus/validation_network.py" in names
         assert "bionexus/nextflow_bridge.py" in names
         assert "bionexus/bctk/profiles.py" in names
         assert "bionexus/data/rule_registry.json" in names
+        assert "bionexus/data/demo_condition_de.ipynb" in names
+        metadata = BytesParser().parsebytes(z.read(next(name for name in names if name.endswith(".dist-info/METADATA"))))
+        package = yaml.safe_load((_REPO_ROOT / "bionexus.registry.yaml").read_text(encoding="utf-8"))["package"]
+        assert metadata["Summary"] == package["description"]
+        assert metadata["Keywords"].split(",") == package["keywords"]
+        assert {"single-cell", "differential-expression", "pseudoreplication"} <= set(package["keywords"])
+        assert set(package["keywords"]).isdisjoint({
+            "antibody-engineering", "protein-language-models", "alphafold", "molecular-docking",
+            "nextflow", "allotrope", "scvi-tools",
+        })
+        assert "bionexus audit-de --demo --bundle review-demo" in metadata.get_payload()
         assert "bionexus/mcp_server.py" in names
         assert "bionexus/mcp_host_audit.py" in names
 

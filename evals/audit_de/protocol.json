@@ -1,0 +1,12 @@
+{
+  "profile": "BNS-014/audit-de/v1",
+  "minimum_recall": 0.9,
+  "maximum_false_positive_rate": 0.05,
+  "maximum_cold_p95_seconds": 15,
+  "scoring": "A positive requires all expected actionable rule IDs. Any BLOCKER/HIGH_IMPACT finding on a correct analysis is a false positive. Missing required assay evidence is reported separately. Crashes, unreadable inputs or malformed outputs invalidate the run.",
+  "case_counts": {
+    "positive": 11,
+    "negative": 9,
+    "unknown": 3
+  }
+}

@@ -19,14 +19,7 @@ the package. See [scope](docs/product-matrix.md) and
 
 ## Support scope
 
-`src/bionexus/versions.py` is the synchronized package version source. BioNexus
-is in the 1.0.0 release-candidate series (v1.0.0-rc.8 is a GA Closure Candidate
-representing software/API closure, not completed scientific validation). Maintenance
-of the current RC line is best effort. No GA/LTS window, paid SLA, staffed on-call
-rota or standing independent scientific council is established. Older pinned versions remain
-useful for reproduction but have no automatic backport commitment. A future
-stable release must activate the following policy with its actual release date
-and named maintainers. This policy does not declare the RC to be GA.
+The package version is synchronized from `src/bionexus/versions.py`. Flagship 1 software eligibility is measured on the public DE benchmark. Maintenance is best effort. Offering the proposed twelve-month support window requires recorded dates and acceptance by named maintainers. Older pinned versions are available for reproduction. [Release criteria](GA_CRITERIA.md)
 
 ## Core 1.x GA support policy
 
@@ -54,8 +47,8 @@ names, dates or acceptance keep this contract **PROPOSED / NOT ACTIVATED** and
 block claiming an established GA support window. Current status: **NOT ACTIVATED**.
 
 The 12-month duration is a release-policy proposal, not evidence of funded
-staffing or an obligation already accepted by a named person. The first GA
-release must include that human acceptance; software checks cannot supply it.
+staffing or an obligation already accepted by a named person. Activating the support window requires that human acceptance independently of
+software publication.
 
 Core CI is configured for Python 3.10–3.12 on Linux, macOS and Windows. That is
 a test target, not evidence that the current hosted run passed. Scientific

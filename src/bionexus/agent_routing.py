@@ -1,4 +1,4 @@
-"""Default-visible skills. Heuristics live in-tree but are not default routes."""
+"""Host discovery exposes audit skills. Reference and legacy packs are opt-in."""
 
 from __future__ import annotations
 
@@ -8,15 +8,9 @@ from typing import FrozenSet, Union
 DEFAULT_SKILLS: FrozenSet[str] = frozenset(
     {
         "start",
-        "scientific-problem-selection",
-        "single-cell-rna-qc",
         "single-cell-de-audit",
-        "scvi-tools",
-        "nextflow-development",
-        "instrument-data-to-allotrope",
         "provenance-and-audit",
         "external-evidence-audit",
-        "spatial-transcriptomics",
     }
 )
 

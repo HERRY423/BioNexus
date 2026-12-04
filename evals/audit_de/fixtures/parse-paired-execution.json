@@ -1,0 +1,39 @@
+{
+  "method": "PyDESeq2",
+  "statistical_unit": "donor",
+  "aggregation": "donor_pseudobulk",
+  "design": "~ donor + condition",
+  "design_matrix_columns": [
+    "Intercept",
+    "donor[T.Donor10]",
+    "donor[T.Donor11]",
+    "donor[T.Donor12]",
+    "donor[T.Donor2]",
+    "donor[T.Donor3]",
+    "donor[T.Donor4]",
+    "donor[T.Donor5]",
+    "donor[T.Donor6]",
+    "donor[T.Donor7]",
+    "donor[T.Donor8]",
+    "donor[T.Donor9]",
+    "condition[T.PBS]"
+  ],
+  "fit_status": "COMPLETE",
+  "result_sha256": "5c77499f4da55c84e25b0eb8f9cbf2fab0d0ab8eebd26f7872daf7a1e1390dd0",
+  "sample_metadata_sha256": "fc93d39ba3840b7a8bbe6f5fc728c0b2d2b3f6e55c4e0901f13e0bdbf51f15ad",
+  "n_donors": 12,
+  "donor_ids": [
+    "Donor1",
+    "Donor10",
+    "Donor11",
+    "Donor12",
+    "Donor2",
+    "Donor3",
+    "Donor4",
+    "Donor5",
+    "Donor6",
+    "Donor7",
+    "Donor8",
+    "Donor9"
+  ]
+}

@@ -269,16 +269,16 @@ def to_codex_plugin_json(registry: Dict[str, Any]) -> Dict[str, Any]:
         "skills": "./skills/",
         "interface": {
             "displayName": display_name,
-            "shortDescription": "The Scientific Reliability Layer for Agentic Biology",
+            "shortDescription": "Review multi-donor single-cell DE before submission",
             "longDescription": pkg["description"],
             "developerName": author_name,
             "category": "Science",
             "capabilities": ["Interactive", "Read", "Write"],
             "websiteURL": "https://github.com/HERRY423/BioNexus",
             "defaultPrompt": [
-                "Audit evidence returned by another science plugin",
-                "Check whether this result warrants the proposed claim",
-                "Verify provenance, backend identity, and claim ceiling",
+                "Show me the single-cell DE audit demo",
+                "Check whether my DE analysis counted cells as independent donors",
+                "Review my results table and sample sheet against my manuscript claim",
             ],
         },
     }
@@ -303,7 +303,7 @@ def to_openai_marketplace_json(registry: Dict[str, Any]) -> Dict[str, Any]:
     pkg, author_name = _marketplace_metadata(registry)
     return {
         "name": "bionexus-marketplace",
-        "interface": {"displayName": "BioNexus Marketplace"},
+        "interface": {"displayName": "BioNexus"},
         "owner": {"name": author_name},
         "plugins": [
             {
@@ -327,7 +327,7 @@ def to_claude_marketplace_json(registry: Dict[str, Any]) -> Dict[str, Any]:
     pkg, author_name = _marketplace_metadata(registry)
     return {
         "name": "bionexus-marketplace",
-        "description": "BioNexus scientific reliability workflows for AI-assisted biology.",
+        "description": pkg["description"],
         "owner": {"name": author_name},
         "plugins": [
             {
@@ -373,7 +373,6 @@ def get_expected_manifests(registry: Dict[str, Any]) -> Dict[str, Dict[str, Any]
         ".agents/plugins/marketplace.json": openai_mkt,
         ".codex/marketplace.json": openai_mkt,
         ".claude-plugin/marketplace.json": claude_mkt,
-        "marketplace.json": openai_mkt,
     }
 
 

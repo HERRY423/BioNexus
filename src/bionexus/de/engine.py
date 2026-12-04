@@ -8,12 +8,14 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Union
 
+from bionexus.de.adapters import export_format, resolve_roles, result_columns
 from bionexus.de.binding import (
     _audit_claim_vs_table_facts,
     _collect_execution_record,
     _execution_json_object,
     _verify_execution_binding,
 )
+from bionexus.de.guidance import guidance
 from bionexus.de.models import (
     CheckRecord,
     CheckStatus,
@@ -26,14 +28,10 @@ from bionexus.de.models import (
     PIDecisionItem,
 )
 from bionexus.de.parsers import (
-    BATCH_KEYWORDS,
-    CELLTYPE_KEYWORDS,
-    CONDITION_KEYWORDS,
-    DONOR_KEYWORDS,
     _extract_de_from_anndata_uns,
+    _has_unique_cell_ids,
     _load_anndata,
     _load_dataframe,
-    _match_column,
 )
 from bionexus.de.policy import (
     _compute_overall_status,
@@ -121,8 +119,13 @@ class DEAuditEngine:
         obs_df: Optional[pd.DataFrame] = None
         if adata is not None and hasattr(adata, "obs"):
             obs_df = adata.obs
+            if obs_df is not None:
+                cohort_summary["n_cells"] = len(obs_df)
         elif sample_metadata is not None:
-            obs_df = self._load_dataframe(sample_metadata)
+            obs_df = _load_dataframe(sample_metadata, metadata=True)
+            cohort_summary["n_metadata_rows"] = len(obs_df)
+            if _has_unique_cell_ids(obs_df):
+                cohort_summary["n_cells"] = len(obs_df)
 
         # 3. Resolve DE results table. Parse failure is a check outcome, not an empty pass.
         de_df: Optional[pd.DataFrame] = None
@@ -216,10 +219,13 @@ class DEAuditEngine:
             for requested, key in ((donor_col, "donor"), (condition_col, "condition")):
                 if requested and key in contract_columns and requested != contract_columns[key]:
                     raise ValueError(f"Explicit {key} column differs from the claim contract")
-            d_col = donor_col or contract_columns.get("donor") or _match_column(cols, DONOR_KEYWORDS)
-            c_col = condition_col or contract_columns.get("condition") or _match_column(cols, CONDITION_KEYWORDS)
-            ct_col = cell_type_col or _match_column(cols, CELLTYPE_KEYWORDS)
-            b_col = batch_col or _match_column(cols, BATCH_KEYWORDS)
+            roles, notes = resolve_roles(obs_df, {"donor": donor_col or (contract_columns.get("donor") if contract_columns.get("donor") in cols else None),
+                "condition": condition_col or (contract_columns.get("condition") if contract_columns.get("condition") in cols else None),
+                "cell_type": cell_type_col, "batch": batch_col}, self.config.get("confirm_metadata"))
+            d_col, c_col, ct_col, b_col = (roles[r] for r in ("donor", "condition", "cell_type", "batch"))
+            for note in notes:
+                checks.append(CheckRecord(check_id="column_" + note.split(":")[0], title="元数据列映射",
+                    status=CheckStatus.MISSING_EVIDENCE, summary=note, required_for_pass=note.startswith(("donor:", "condition:"))))
 
             for requested in (donor_col, condition_col, cell_type_col, batch_col):
                 if requested is not None and requested not in cols:
@@ -239,6 +245,11 @@ class DEAuditEngine:
                 cols_used["batch"] = b_col
                 cohort_summary["batch_key"] = b_col
 
+            row_unit = self.config.get("metadata_rows_are_cells")
+            if adata is not None or "n_cells" in cohort_summary:
+                row_unit = True
+            elif row_unit is None and isinstance(sample_metadata, (str, Path)):
+                row_unit = False
             self._audit_metadata(
                 obs_df=obs_df,
                 d_col=d_col,
@@ -250,7 +261,7 @@ class DEAuditEngine:
                 cohort_summary=cohort_summary,
                 checks=checks,
                 case=case, reference=reference, cell_type=cell_type,
-                rows_are_cells=True if adata is not None else self.config.get("metadata_rows_are_cells"),
+                rows_are_cells=row_unit,
             )
         else:
             checks.append(
@@ -315,10 +326,11 @@ class DEAuditEngine:
             rgg_params=rgg_params,
             code_path=code_path,
             findings=findings,
-            supplied_execution=execution_record,
+            supplied_execution=execution_record, condition_key=c_col,
         )
 
         # 6. DE table audits
+        detected = ""
         if de_parse_error and de_source != "none":
             checks.append(
                 CheckRecord(
@@ -348,6 +360,14 @@ class DEAuditEngine:
                     required_for_pass=True,
                 )
             )
+            detected = "Scanpy rank_genes_groups" if de_source != "de_table" else export_format(de_df)
+            fields = result_columns(de_df)
+            checks.append(CheckRecord(check_id="input_adapter", title="DE 输入格式与列映射", status=CheckStatus.ASSESSED,
+                summary=f"{detected} | {fields}", required_for_pass=False))
+            if not fields.get("pvalue"):
+                checks.append(CheckRecord(check_id="raw_p_column", title="原始 P 值列", status=CheckStatus.MISSING_EVIDENCE,
+                    summary=f"找不到原始 P 值列。请导出 p_val、pvals、PValue 或 pvalue。实际列 {list(de_df.columns)}",
+                    required_for_pass=True))
             self._audit_de_table(
                 de_df, findings, pi_decisions, checks, claim_text=claim_text,
                 structured_claims=[item["claim"] for item in condition_report["claims"]] if condition_report else None,
@@ -381,7 +401,7 @@ class DEAuditEngine:
                 )
             )
 
-        if execution.cell_level_condition_test and not any(f.rule_id == "BFA-001" for f in findings):
+        if execution.cell_level_condition_test and not any(f.rule_id == "BFA-001" and f.category == FindingCategory.PSEUDOREPLICATION for f in findings):
             findings.append(
                 DEFinding(
                     rule_id="BFA-001",
@@ -425,10 +445,8 @@ class DEAuditEngine:
                     if min_p_val > 0.0:
                         f.severity = FindingSeverity.ADVISORY
                         f.impact_on_conclusion = (
-                            f"检测到 {f.evidence_data.get('tiny_p_count', 0)} 个基因的 p 值低于 1e-100（最小 p={min_p_val:.2e}）。"
-                            "已核验供体级执行凭证且未发现 p=0 极端数值截断。根据核心科学准则，extreme P 是 diagnostic signal，"
-                            "不是 methodological invalidity 的充分条件。该数值本身不能证明效应大小或生物学有效性，"
-                            "作为审阅提示（ADVISORY）保留，不阻断群体推断通过。"
+                            f"有 {f.evidence_data.get('tiny_p_count', 0)} 条结果的 P 值低于 1e-100（最小值 {min_p_val:.2e}）。"
+                            "本次核对到与结果匹配的供体级执行记录，这条发现已降为审阅提示。判断差异有多大，还需查看效应量。"
                         )
 
         # 9. Targeted User Scientific Claim Audit (Analysis Fact Verified -> Specific Claim Supported)
@@ -590,6 +608,17 @@ class DEAuditEngine:
                 claim_boundary.allowed_scope += " 确认性用途尚未由选择历史建立。"
         overall_status = self._compute_overall_status(findings, checks, execution, supplied)
 
+        observed_types = obs_df[ct_col].dropna().unique() if ct_col and obs_df is not None else []
+        cell_label = str(observed_types[0]) if len(observed_types) == 1 else "CELL_TYPE"
+        levels = set(cohort_summary.get("conditions", {}))
+        repair_reference = (rgg_params or {}).get("reference")
+        test_levels = levels - {repair_reference}
+        recorded_contrast = repair_reference in levels and len(test_levels) == 1
+        for finding in findings:
+            finding.guidance = guidance(finding, cohort_summary, cols_used, adata_path, de_table, sample_metadata,
+                detected, cell_label,
+                str(repair_reference) if recorded_contrast else "REFERENCE", str(next(iter(test_levels))) if recorded_contrast else "TEST")
+
         return DEAuditResult(
             overall_status=overall_status,
             findings=findings,
@@ -715,6 +744,7 @@ class DEAuditEngine:
         code_path: Optional[Union[str, Path]],
         findings: List[DEFinding],
         supplied_execution: Optional[Union[Dict[str, Any], ExecutionRecord, str, Path]] = None,
+        condition_key: Optional[str] = None,
     ) -> ExecutionRecord:
         return _collect_execution_record(
             de_df=de_df,
@@ -722,7 +752,7 @@ class DEAuditEngine:
             rgg_params=rgg_params,
             code_path=code_path,
             findings=findings,
-            supplied_execution=supplied_execution,
+            supplied_execution=supplied_execution, condition_key=condition_key,
         )
 
     @staticmethod

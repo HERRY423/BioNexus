@@ -30,7 +30,7 @@ REQUIRED_ACCEPTANCE_CATEGORIES = (
 )
 
 
-def check_release(root: Path, version: str) -> dict[str, Any]:
+def check_release(root: Path, version: str, *, require_activation: bool = True) -> dict[str, Any]:
     errors: list[str] = []
     stable = re.fullmatch(r"1\.\d+\.\d+", version) is not None
     recognized = stable or re.fullmatch(r"1\.\d+\.\d+-(?:rc|alpha|beta)\.\d+", version) is not None
@@ -53,7 +53,7 @@ def check_release(root: Path, version: str) -> dict[str, Any]:
                               ("api_removal_minimum_months", 6)):
             if type(scope.get(key)) is not int or scope[key] != expected:
                 raise ValueError(f"Contract policy drift: {key}")
-        if stable:
+        if stable and require_activation:
             record = read_object(root / "release/GA_ACTIVATION.json")
             if record.get("schema") != "bionexus.ga-activation.v1" or record.get("status") != "ACTIVATED":
                 raise ValueError("GA support has not been activated by named maintainers")
@@ -108,7 +108,7 @@ def check_release(root: Path, version: str) -> dict[str, Any]:
     return {
         "schema": "bionexus.release-contract-check.v1",
         "version": version,
-        "status": "BLOCKED" if errors else ("ACTIVATION_RECORD_VALID" if stable else "RC_SCOPE_VALID"),
+        "status": "BLOCKED" if errors else ("ACTIVATION_RECORD_VALID" if stable and require_activation else ("FROZEN_SCOPE_VALID" if stable else "RC_SCOPE_VALID")),
         "errors": errors,
         "identity_authentication": "NOT_PERFORMED",
         "maintainer_signoff_verification": "MANUAL_INSPECTION_REQUIRED",

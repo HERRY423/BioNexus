@@ -163,8 +163,18 @@ def test_existing_bundle_never_overwritten(tmp_path):
 def test_cli_demo_to_pending_summary(tmp_path, capsys):
     directory = tmp_path / "demo"
     assert main(["audit-de", "--demo", "--bundle", str(directory)]) == 1
-    assert (directory / "REVIEW.md").is_file()
-    assert "合成教学示例" in (directory / "REVIEW.md").read_text(encoding="utf-8")
+    report = (directory / "REVIEW.md").read_text(encoding="utf-8")
+    assert "合成教学示例" in report
+    audit = _read(directory / "audit.json")
+    assert audit["overall_status"] == "BLOCKER_DETECTED"
+    findings = {item["rule_id"]: item for item in audit["findings"]}
+    assert "BFA-003" in findings
+    cell_test = findings["BFA-001"]
+    assert cell_test["step_or_location"] == "demo_condition_de.ipynb (cell 0)"
+    assert cell_test["step_or_location"] in report
+    assert 'groupby="condition"' in cell_test["evidence_data"]["code"]
+    assert "    " + cell_test["evidence_data"]["code"] in report
+    assert "如果这张结果表来自该检验" in report
     assert "finding" not in (directory / "reference-review.json").read_text(encoding="utf-8")
     assert main(["audit-de-summary", str(directory / "review.json"), "--json"]) == 0
     assert '"included_cases": 0' in capsys.readouterr().out

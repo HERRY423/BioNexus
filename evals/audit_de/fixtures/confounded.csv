@@ -1,0 +1,17 @@
+sample_id,donor,condition,batch
+1015_ctrl,1015,ctrl,ctrl
+1015_stim,1015,stim,stim
+1016_ctrl,1016,ctrl,ctrl
+1016_stim,1016,stim,stim
+101_ctrl,101,ctrl,ctrl
+101_stim,101,stim,stim
+1039_ctrl,1039,ctrl,ctrl
+1039_stim,1039,stim,stim
+107_ctrl,107,ctrl,ctrl
+107_stim,107,stim,stim
+1244_ctrl,1244,ctrl,ctrl
+1244_stim,1244,stim,stim
+1256_ctrl,1256,ctrl,ctrl
+1256_stim,1256,stim,stim
+1488_ctrl,1488,ctrl,ctrl
+1488_stim,1488,stim,stim

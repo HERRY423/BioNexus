@@ -5,6 +5,8 @@ description: Convert laboratory instrument output files (PDF, CSV, Excel, TXT) t
 
 # Instrument Data to Allotrope Converter
 
+This optional pack includes upstream format documentation. BioNexus adds YAML-based instrument mappings. [Anthropic Bio-Research source](https://github.com/anthropics/knowledge-work-plugins/tree/93a4bd1e3f6d2fcdb8a826e036fe4a2c2fa006c6/bio-research/skills/instrument-data-to-allotrope) · [Apache 2.0 license](LICENSE.txt)
+
 Convert laboratory instrument files into standardized Allotrope Simple Model (ASM) JSON and 2D flattened CSV format for LIMS upload, data lakes, or automated ingestion pipelines.
 
 ## Key Features
