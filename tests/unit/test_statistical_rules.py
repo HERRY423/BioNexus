@@ -196,14 +196,16 @@ def test_doublet_advisory_uses_reviewed_platform_and_cell_loading():
         assert result.threshold_basis.startswith(basis)
 
 
-def test_catalog_and_readme_reference_runtime_registry_thresholds():
+def test_homepage_leads_to_documented_runtime_registry_thresholds():
     root = Path(__file__).resolve().parents[2]
     catalog = json.loads((root / "review/SCIENTIFIC_RULE_CATALOG.json").read_text(encoding="utf-8"))
     rules = {r["id"]: r for r in catalog["rules"]}
     readme = (root / "README.md").read_text(encoding="utf-8")
+    assert "docs/product-matrix.md" in readme
+    scope = (root / "docs/product-matrix.md").read_text(encoding="utf-8")
     for pointer in (rules["INV-001"]["effect_regime_threshold"], rules["INV-001"]["expression_floor"],
                     rules["INV-008"]["current_value"]["screening_advisory"]):
         path, key = pointer.split("#/statistical_thresholds/")
         registry = json.loads((root / path).read_text(encoding="utf-8"))
         assert registry["statistical_thresholds"][key] == STATISTICAL_THRESHOLDS[key]
-        assert path in readme and key in readme
+        assert path in scope and key in scope

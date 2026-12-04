@@ -34,6 +34,8 @@ Claude and Codex can install one BioNexus plugin through their repository manife
 
 The [engineering specification index](../spec/README.md) lists each document's current status. The existing numbering freeze gives priority to verification and independent review. For implementation details, see the [reliability kernel](reliability-kernel.md). DE extensions have separate walkthroughs for [claim prerequisites](executable-claim-conditions.zh-CN.md), [alternative analyses](de-alternative-analysis.zh-CN.md) and [analysis-choice history](de-selection-history.zh-CN.md).
 
+For review of a specific scientific rule, the runtime registry defines `strong_effect_log2fc` and `effect_min_base_mean` for donor-level effect interpretation and `doublet_rate_advisory` for doublet screening. The scientific rule catalog cites these keys. [Runtime statistical thresholds](../src/bionexus/data/rule_registry.json) · [Rule catalog](../review/SCIENTIFIC_RULE_CATALOG.json)
+
 ## Non-goals
 
 The host or the laboratory owns the planner, memory, multi-agent orchestration, chat UI, cloud workspace and compute service. A notebook replacement and an agent marketplace also fall outside BioNexus's scope.
