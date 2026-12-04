@@ -29,3 +29,28 @@ def test_every_case_and_its_inputs_are_in_the_frozen_inventory():
     names = {"cases.tsv", "protocol.json"} | {c[key] for c in cases for key in b.FILE_FLAGS if c[key]}
     expected = json.loads((b.HERE / "inputs.sha256.json").read_text())
     assert {name: b.digest(b.HERE / name) for name in names} == expected
+
+
+def test_scorer_rejects_a_wheel_that_does_not_match_the_installed_payload(tmp_path):
+    from importlib.metadata import Distribution, PathDistribution
+    from zipfile import ZipFile
+
+    files = {
+        "bionexus/de.py": "value = 42\n",
+        "bionexus_reliability-1.0.dist-info/METADATA": "Name: bionexus-reliability\nVersion: 1.0\n",
+        "bionexus_reliability-1.0.dist-info/entry_points.txt": "[console_scripts]\nbionexus = bionexus.de:main\n",
+    }
+    wheel = tmp_path / "test.whl"
+    with ZipFile(wheel, "w") as archive:
+        for name, content in files.items():
+            archive.writestr(name, content)
+            path = tmp_path / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(content)
+    info = tmp_path / "bionexus_reliability-1.0.dist-info"
+    (info / "RECORD").write_text("".join(f"{name},,\n" for name in files))
+    installed: Distribution = PathDistribution(info)
+    assert b.verify_wheel(wheel, installed) == b.digest(wheel)
+    (tmp_path / "bionexus/de.py").write_text("value = 1\n")
+    with pytest.raises(ValueError, match="Installed file differs"):
+        b.verify_wheel(wheel, installed)

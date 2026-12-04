@@ -3,6 +3,8 @@ suppressPackageStartupMessages(library(SeuratObject))
 suppressPackageStartupMessages(library(edgeR))
 a <- commandArgs(trailingOnly=TRUE)
 obj <- readRDS(a[1])
+count_layers <- Layers(obj[["RNA"]], search="^counts($|[.])")
+if (!identical(count_layers, "counts")) stop("Provide one joined raw RNA counts layer. Inspect Layers(obj[['RNA']]) before aggregating.")
 raw <- LayerData(obj, assay="RNA", layer="counts")
 meta <- obj[[]][colnames(raw), , drop=FALSE]
 roles <- c(donor=a[2], condition=a[3], cell_type=a[4])

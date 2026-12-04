@@ -38,7 +38,7 @@ bionexus audit-de --h5ad ranked.h5ad --claim "The condition effect generalizes a
 
 CSV、TSV 和 gzip 压缩表可直接读取。若有两个看起来都像供体、但记录不同的列，报告列出候选和对应参数。交互模式会逐项确认供体、条件、批次与细胞类型。批处理时可直接指定 `--donor-col patient_id --condition-col stim --batch-col batch --cell-type-col celltype`。仅有 `sample_id` 或 `orig.ident` 时，请先查样本登记表确认生物学单位。逐样本记录只计为样本行，带唯一细胞编号的逐细胞记录可用于核对细胞数。
 
-每个发现都附有可复制的检查或修复命令及英文 Methods、Limitations 草稿。例子中的 `CELL_TYPE`、`TEST`、`REFERENCE` 须换成该研究预定的比较。若实验设计只有两位供体，报告打印各组供体数并给出队列内探索性表述。若完整原始 P 值可恢复，可用随包命令重新校正。进行供体级重拟合需要原始整数计数和 `anndata`、`pydeseq2>=0.5,<0.6`。原始执行记录可用 `--execution execution.json` 加入审阅。
+每个发现都附有可复制的检查或修复命令及英文 Methods、Limitations 草稿。例子中的 `CELL_TYPE`、`TEST`、`REFERENCE` 须换成该研究预定的比较。若实验设计只有两位供体，报告打印各组供体数并给出队列内探索性表述。若完整原始 P 值可恢复，可用随包命令重新校正。进行供体级重拟合需要原始整数计数和 `anndata`、`pydeseq2>=0.5,<0.6`。Seurat 用户可在原工作流运行 `saveRDS(obj, "cells.rds")`，再运行报告给出的 `seurat` 修复命令，按供体聚合原始 RNA 计数并用 edgeR 拟合。原始执行记录可用 `--execution execution.json` 加入审阅。
 
 先看 `REVIEW.md` 的重点，再查 `audit-full.md` 中全部发现与证据。工具以只读方式打开输入，在审阅目录记录文件名与哈希。报告可能包含供体标识、待审声明和触发规则的代码片段，分享范围由实验室决定。
 

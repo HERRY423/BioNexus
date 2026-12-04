@@ -8,34 +8,43 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORD = "review/trust-restoration-2026-09-19/CORRECTIONS-de-benchmark.json"
+RECORD = "review/trust-restoration-2026-09-19/CORRECTIONS-flagship-de.json"
 
 
 def check(root: Path, record: str = RECORD) -> dict[str, Any]:
     root = root.resolve()
     errors: list[str] = []
 
-    def digest(relative: str) -> str:
+    def artifact_bytes(relative: str) -> bytes:
         path = root / relative
         path.resolve().relative_to(root)
         if path.is_symlink():
             raise ValueError(f"Symlink is not a frozen artifact: {relative}")
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return path.read_bytes()
+
+    def digest(relative: str) -> str:
+        return hashlib.sha256(artifact_bytes(relative)).hexdigest()
 
     try:
-        corrections = json.loads((root / record).read_text(encoding="utf-8"))
-        prior = corrections.get("supersedes")
-        seen = {(root / record).resolve()}
-        while prior:
-            prior_path = root / prior["path"]
-            if prior_path.resolve() in seen or digest(prior["path"]) != prior["sha256"]:
-                errors.append("Prior correction record changed")
-                break
-            seen.add(prior_path.resolve())
-            predecessor = json.loads(prior_path.read_text(encoding="utf-8"))
-            if not isinstance(predecessor, dict):
-                raise ValueError("Prior correction record must be an object")
-            prior = predecessor.get("supersedes")
+        corrections = json.loads(artifact_bytes(record))
+        def check_parents(record_data: dict[str, Any], ancestry: set[Path]) -> None:
+            for parent_key in ("supersedes", "parallel_predecessor"):
+                prior = record_data.get(parent_key)
+                if prior is None:
+                    continue
+                prior_path = (root / prior["path"]).resolve()
+                if prior_path in ancestry:
+                    raise ValueError("Cycle in correction history")
+                prior_bytes = artifact_bytes(prior["path"])
+                if hashlib.sha256(prior_bytes).hexdigest() != prior["sha256"]:
+                    errors.append("Prior correction record changed")
+                    continue
+                prior_record = json.loads(prior_bytes)
+                if not isinstance(prior_record, dict):
+                    raise ValueError("Invalid prior correction record")
+                check_parents(prior_record, ancestry | {prior_path})
+
+        check_parents(corrections, {(root / record).resolve()})
         if corrections.get("scientific_authorization") != "NONE":
             errors.append("Correction must not authorize scientific claims")
         if not corrections.get("records"):

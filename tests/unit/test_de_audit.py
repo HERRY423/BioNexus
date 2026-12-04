@@ -114,12 +114,13 @@ def test_de_table_missing_fdr():
 
 def test_de_table_pseudoreplication_tiny_pvalues():
     """Test that DE table containing extreme tiny p-values (< 1e-100) triggers pseudoreplication warning."""
+    pvalues = np.r_[[1e-150] * 15, np.linspace(0.001, 0.5, 85)]
     de_data = pd.DataFrame(
         {
             "gene": [f"Gene_{i}" for i in range(100)],
             "log2fc": np.random.normal(0, 1, 100),
-            "pvalue": [1e-150] * 15 + list(np.random.uniform(0.001, 0.5, 85)),
-            "padj": [1e-148] * 15 + list(np.random.uniform(0.01, 0.6, 85)),
+            "pvalue": pvalues,
+            "padj": np.minimum(1, pvalues * len(pvalues)),
         }
     )
     result = audit_differential_expression(de_table=de_data)

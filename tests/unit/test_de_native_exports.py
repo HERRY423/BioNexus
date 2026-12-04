@@ -96,3 +96,16 @@ def test_ranking_alone_does_not_prove_the_statistical_unit():
     assert not native.passed
     assert not any(f.rule_id == "BFA-001" for f in native.findings)
     assert any(c.check_id == "analysis_execution_binding" and c.status.value == "MISSING_EVIDENCE" for c in native.checks)
+
+
+def test_low_replication_manuscript_and_native_filter_repair_reach_review_bundle(tmp_path, capsys):
+    review = tmp_path / "low-n"
+    assert cli.main(["audit-de", "--sample-sheet", str(FIX / "small-2.csv"), "--bundle", str(review)]) == 1
+    paper = (review / "REVIEW.md").read_text()
+    assert "PI-DEC-01" in paper and "Limitations" in paper and "2 independent donors" in paper
+    assert "bionexus.de.repair design" in (review / "audit-full.md").read_text()
+    rules = audit_differential_expression(de_table=FIX / "edger-inverse.csv", sample_metadata=FIX / "kang-paired-design.csv",
+                                          code_path=FIX / "edger-inverse.R")
+    fix = next(hit.guidance for hit in rules.findings if hit.rule_id == "BFA-FILTER")
+    assert fix["language"] == "r" and "y[keep," in fix["command"]
+    assert "prespecified" in fix["limitations"]

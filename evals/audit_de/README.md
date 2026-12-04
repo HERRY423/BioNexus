@@ -6,10 +6,10 @@ The DE profile runs the installed `bionexus audit-de` on native exports. It asks
 
 | Installed wheel | Expected rules detected | Correct analyses with an actionable alert | Incomplete-evidence cases correctly deferred | Cold median | Cold P95 | Gate |
 |---|---:|---:|---:|---:|---:|---|
-| 1.0.0 candidate | 11/11 (100%) | 0/9 (0%) | 3/3 | 0.917 s | 1.470 s | PASS |
-| 1.0.0rc9 onboarding baseline | 3/11 (27.3%) | Unavailable | 0/3 | 0.766 s | 1.156 s | FAIL |
+| 1.0.0 candidate | 11/11 (100%) | 0/9 (0%) | 3/3 | 1.660 s | 4.731 s | PASS |
+| 1.0.0rc9 at the public main baseline | 6/11 (54.5%) | 1/9 (11.1%) | 1/3 | 1.417 s | 2.983 s | FAIL |
 
-Both wheels were scored on the same frozen files, interpreter and dependencies. The baseline emitted no JSON in 16 cases, including correct analyses. It evaluated only two of the nine negatives. Its recall counts all 11 positives in the denominator, and its incomplete run has no interpretable false-positive rate. [Candidate report](results/candidate-1.0.0.json) · [Baseline report](results/baseline-rc9.json)
+Both wheels were scored on the same frozen files, interpreter and dependencies. The comparison wheel was built directly from the public main commit immediately before this change. It missed both Seurat condition comparisons and three selection/filtering errors. Its false alert was an extreme P value from a correctly fitted donor-paired public analysis. Two ambiguous donor designs received an incorrect evidence status. [Pinned baseline source](https://github.com/HERRY423/BioNexus/tree/9ac068153f0ae4e49c9982eac9295273cf9ef037) · [Baseline outcomes](results/baseline-rc9.json) · [Candidate outcomes](results/candidate-1.0.0.json)
 
 A positive requires every expected rule at `BLOCKER` or `HIGH_IMPACT`. Any finding at either severity on a negative is a false alert. Each labeled case names a check that must have read and assessed the relevant evidence. A correct export may still lack its fitting receipt. The three deliberately ambiguous inputs require an explicit missing-evidence check, zero actionable alerts and a withheld overall pass. The scorer launches one new CLI process per case and measures wall time including startup and file I/O. P95 uses nearest rank. It verifies the candidate wheel payload against the installed files. Each JSON report includes every verdict, duration, file digest, software version and scoring digest. [Scorer](benchmark.py)
 
@@ -38,15 +38,18 @@ From a repository checkout under Python 3.12, use a new report path.
 
 ```bash
 python -m pip install build
-python -m build --wheel
+SOURCE_DATE_EPOCH=1704067200 python -m build --wheel
 python -m venv .venv-de-bench
 .venv-de-bench/bin/python -m pip install dist/*.whl 'anndata==0.12.6'
 .venv-de-bench/bin/python -I evals/audit_de/benchmark.py --wheel dist/*.whl --out audit-de-local.json
 ```
 
+The PR job repeats the score on the hosted runner and retains its tested wheel and JSON together as the `audit-de-wheel-and-benchmark` artifact. To reproduce the comparison, build the pinned baseline checkout with the same build command and use the current scorer on the installed baseline wheel. [CI workflow](../../.github/workflows/ci.yml)
+
 The ordinary score needs neither R nor a fresh biological fit. To regenerate the native inputs, install the recorded scientific versions in a separate environment and target a new directory. The scripts verify the raw H5AD input digests before generating files. The edgeR fixtures used R 4.4.3 and edgeR 4.4.0. Seurat 5.3.0, DESeq2 1.42.0 and muscat 1.16.0 ran on R 4.3.3 with edgeR 4.0.16. The Python generators used Scanpy 1.12.4 and PyDESeq2 0.5.4.
 
 ```bash
+python -m pip install -r evals/audit_de/requirements-rebuild.txt
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1 python evals/audit_de/rebuild.py --out regenerated
 python evals/audit_de/rebuild_r.py --data regenerated --producers edgeR --rscript /path/to/R-4.4/bin/Rscript
 python evals/audit_de/rebuild_r.py --data regenerated --producers Seurat DESeq2 muscat --rscript /path/to/R-4.3/bin/Rscript

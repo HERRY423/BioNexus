@@ -232,6 +232,10 @@ class CausalDAG:
         _dfs(start, end, [start], {start})
         return paths
 
+    def _is_directed_path(self, path: List[str]) -> bool:
+        """Return True if every consecutive edge in path follows arrow direction."""
+        return all(path[i + 1] in self.children(path[i]) for i in range(len(path) - 1))
+
     def is_path_blocked(self, path: List[str], conditioning_set: Set[str]) -> bool:
         """Evaluate if an undirected path is blocked given conditioning_set under d-separation rules.
 
@@ -472,6 +476,8 @@ class CausalDAG:
         2. Exclusion Restriction: Instrument affects outcome ONLY through treatment
            (no direct Z -> Y edge, and all directed paths from Z to Y pass through treatment).
         3. Independence / Unconfoundedness: Instrument is independent of unmeasured confounders of (T, Y).
+        4. No forbidden conditioning on the total-effect route: conditioning_set must not contain
+           treatment, outcome, or any descendant of treatment or outcome (e.g. mediators).
         """
         violations: List[str] = []
         conditioned = set(conditioning_set or set())
@@ -505,17 +511,57 @@ class CausalDAG:
                 )
                 break
 
-        # 3. Independence / Unconfoundedness: Check for open backdoor between Z and Y
-        backdoors_zy = self.find_backdoor_paths(instrument, outcome)
-        open_zy = [path for path in backdoors_zy if not self.is_path_blocked(path, conditioned)]
+        # 3. Independence / Unconfoundedness: every non-causal path between Z and Y
+        # (neither a directed path from Z to Y nor reaching Y via a directed path from treatment)
+        # must be blocked by conditioning_set.
+        non_causal_zy = [
+            path
+            for path in self.all_simple_paths(instrument, outcome)
+            if not self._is_directed_path(path)
+            and not (treatment in path and self._is_directed_path(path[path.index(treatment):]))
+        ]
+        open_zy = [path for path in non_causal_zy if not self.is_path_blocked(path, conditioned)]
         if open_zy:
             violations.append(
                 f"{CausalViolationType.INVALID_INSTRUMENT_CONFOUNDED.value}: "
                 f"Instrument '{instrument}' shares unblocked confounders with outcome: {open_zy}"
             )
 
+        # 4. Forbidden conditioning variables on the total-effect IV route:
+        # conditioning on treatment, outcome, or any descendant of treatment or outcome
+        # (including mediators on treatment -> ... -> outcome and post-outcome nodes)
+        # blocks causal paths or induces post-treatment/post-outcome bias.
+        treatment_descendants = self.descendants(treatment)
+        outcome_descendants = self.descendants(outcome)
+        forbidden_conditioning = (
+            {treatment, outcome} | treatment_descendants | outcome_descendants
+        )
+        forbidden_conditioned = sorted(conditioned & forbidden_conditioning)
+        if forbidden_conditioned:
+            mediators_conditioned = [
+                node
+                for node in forbidden_conditioned
+                if node in treatment_descendants and outcome in self.descendants(node)
+            ]
+            if mediators_conditioned:
+                violations.append(
+                    f"{CausalViolationType.MEDIATOR_OVERADJUSTMENT.value}: "
+                    f"Conditioning set contains mediator(s) on the total-effect IV route "
+                    f"from '{treatment}' to '{outcome}': {mediators_conditioned}"
+                )
+            other_forbidden = [
+                node for node in forbidden_conditioned if node not in mediators_conditioned
+            ]
+            if other_forbidden:
+                violations.append(
+                    f"{CausalViolationType.DESCENDANT_OF_TREATMENT_ADJUSTED.value}: "
+                    f"Conditioning set contains forbidden variable(s) on or downstream of "
+                    f"the '{treatment}' -> '{outcome}' IV route: {other_forbidden}"
+                )
+
         details["directed_paths_to_treatment"] = directed_zt
         details["open_instrument_backdoors"] = open_zy
+        details["forbidden_conditioning_nodes"] = forbidden_conditioned
 
         return len(violations) == 0, violations, details
 

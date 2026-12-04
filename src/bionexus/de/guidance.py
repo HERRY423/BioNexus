@@ -17,11 +17,15 @@ def guidance(finding: DEFinding, cohort: dict, roles: dict, h5ad: Any, table: An
     donor = roles.get("donor", "donor")
     condition = roles.get("condition", "condition")
     cell_type = roles.get("cell_type", "cell_type")
-    conditions = cohort.get("conditions", {})
+    evidence = finding.evidence_data or {}
+    conditions = evidence.get("donors_by_condition") or cohort.get("conditions", {})
     sizes = ", ".join(f"{group} (n={n})" for group, n in conditions.items())
-    methods = (f"The supplied sample annotations identified {cohort['n_donors']} distinct donors"
-               + (f" across the following conditions: {sizes}." if sizes else ".")
+    methods = (f"The supplied annotations identified {cohort['n_donors']} distinct donors."
                if cohort.get("n_donors") else "Donor-level replication could not be established from the supplied annotations.")
+    if sizes:
+        stratum = evidence.get("cell_type")
+        scope = f" in {stratum}" if stratum else " across the assessed strata"
+        methods += f" Minimum eligible donor counts by condition{scope} were {sizes}."
     limitation = "The evidence supplied for this result is insufficient to support the proposed inference."
     action = "Inspect the full output and resolve the reported discrepancy in the original analysis."
     cmd = ["table", path(table, "results.csv")]
@@ -33,6 +37,10 @@ def guidance(finding: DEFinding, cohort: dict, roles: dict, h5ad: Any, table: An
         action = "Verify the sample register and design before fitting."
         limitation = ("Condition was confounded with technical batch. Their separate contributions cannot be estimated from this design."
                       if rule == "BFA-004" else "Biological replication is limited or incompletely documented. Differences are described within this cohort and require replication in additional donors.")
+        if rule == "BFA-004" and evidence.get("estimable") is True:
+            limitation = ("The condition contrast was estimable, but the fitted design had limited residual biological degrees of freedom."
+                          if evidence.get("residual_df", 0) < 2 else
+                          "Condition and batch were unevenly distributed. The estimated effect may depend on batch adjustment.")
         if category == FindingCategory.DONOR_REPLICATES and conditions and rule in ("BFA-001", "BFA-001b"):
             smallest = min(conditions.values())
             limitation = (f"The least replicated condition included {smallest} independent donor"
@@ -73,6 +81,12 @@ def guidance(finding: DEFinding, cohort: dict, roles: dict, h5ad: Any, table: An
         return {"action": action, "command": shlex.join(["python", "-m", "bionexus.de.repair", "table", path(table, "results.csv")]),
                 "python": "import hashlib\nfrom pathlib import Path\nprint(hashlib.sha256(Path(" + repr(path(table, "results.csv")) + ").read_bytes()).hexdigest())",
                 "methods": methods, "limitations": "The reported output could not be linked to its original fitting record."}
+    elif rule == "BFA-003b":
+        action = "Review the minimum adjusted value and the number of missing tests against the prespecified threshold."
+        limitation = "No estimable adjusted P value passed the prespecified threshold in this export. Gene-level differences remain exploratory."
+    elif rule == "BFA-003d":
+        action = "Check the raw and adjusted columns against the fitted object's complete test family and documented adjustment method."
+        limitation = "The reported raw and adjusted probabilities were inconsistent with the declared testing procedure. Significance requires reconciliation with the original fit."
     elif rule == "BFA-003c":
         action = "Check the probability range, then re-export the affected column from the fitted object. Values outside [0,1] cannot be repaired by clipping."
         limitation = "Probability values in this export were outside their mathematical range. Significance claims require verification against the fitted results."

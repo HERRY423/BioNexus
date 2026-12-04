@@ -12,13 +12,13 @@ def key(value: object) -> str:
 
 
 RESULT_ALIASES = {
-    "gene": ("gene", "symbol", "gene_name", "names", "gene_id", "ensembl_id", "feature", "id", "row.names", "Unnamed: 0"),
+    "gene": ("gene", "symbol", "gene_name", "gene_symbol", "names", "gene_id", "ensembl_id", "feature", "id", "row.names", "Unnamed: 0"),
     "pvalue": ("pvalue", "p_val", "pvals", "P.Value", "p"),
-    "padj": ("p_adj.glb", "padj", "p_val_adj", "pvals_adj", "FDR", "qval", "adj.P.Val", "adj_p", "p.adjusted", "p_adj.loc"),
-    "effect": ("log2FoldChange", "avg_log2FC", "logFC", "logfoldchanges", "lfc", "avg_logFC"),
+    "padj": ("p_adj.glb", "padj", "p_val_adj", "pvals_adj", "FDR", "qval", "qvalue", "adjusted_p_value", "FDR_BH", "adj.P.Val", "adj_p", "p.adjusted", "p_adj.loc"),
+    "effect": ("log2FoldChange", "avg_log2FC", "logFC", "log2FC", "logfoldchanges", "lfc", "avg_logFC"),
 }
 ROLE_ALIASES = {
-    "donor": ("donor", "donor_id", "donor_name", "patient", "patient_id", "subject", "subject_id", "individual", "individual_id", "mouse_id", "replicate_id"),
+    "donor": ("donor", "donor_id", "donor_name", "patient", "patient_id", "subject", "subject_id", "individual", "individual_id", "participant_id", "mouse_id", "replicate_id"),
     "condition": ("condition", "condition_id", "cytokine", "treatment", "treatment_group", "disease", "disease_status", "group", "group_id", "stim", "genotype", "phenotype", "status", "cohort"),
     "batch": ("batch", "batch_id", "batch_key", "sequencing_batch", "pool", "lane", "seq_run", "gem_group", "run"),
     "cell_type": ("cell_type", "cell_type_label", "celltype", "cell_type_annotation", "geo_cell_type", "cluster_id", "annotation", "seurat_clusters", "cluster", "leiden", "louvain", "cell_label", "lineage"),

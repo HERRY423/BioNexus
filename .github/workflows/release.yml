@@ -13,6 +13,7 @@ permissions:
   contents: read
 
 env:
+  SOURCE_DATE_EPOCH: "1704067200"
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
 
 jobs:
@@ -77,12 +78,18 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: verified-release
           path: release-assets
       - run: cd release-assets && sha256sum -c SHA256SUMS.txt
+      - name: Attest the measured wheel and release assets
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release-assets/*
       - name: Create GitHub Release before PyPI
         uses: softprops/action-gh-release@v3
         with:
