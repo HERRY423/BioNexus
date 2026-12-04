@@ -10,6 +10,8 @@ backend: "scanpy + pydeseq2 (optional)"
 
 # Single-Cell RNA-seq Gold Chain (`single-cell-rna-qc`)
 
+This optional pack includes the upstream scverse QC guide. BioNexus adds local Scanpy and donor-level analysis wrappers. [Anthropic Bio-Research source](https://github.com/anthropics/knowledge-work-plugins/tree/93a4bd1e3f6d2fcdb8a826e036fe4a2c2fa006c6/bio-research/skills/single-cell-rna-qc) · [Apache 2.0 license](LICENSE.txt)
+
 > [!NOTE]
 > **Gold Reference Plugin**: This skill serves as the canonical reference implementation for all BioNexus analytical tools. All contributors must follow this architecture.
 

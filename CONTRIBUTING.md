@@ -1,8 +1,6 @@
 # Contributing to BioNexus
 
-Welcome to **BioNexus**! We are building the **Scientific Reliability Layer for Agentic Biology**—transforming AI coding agents (OpenAI Codex, Claude Code, Cursor) into rigorous, peer-reviewed computational biology assistants.
-
-To enable the broader scientific and developer community to safely contribute to BioNexus, all contributions must adhere to our **Scientific Honesty Contract**, **Canonical Architecture Rules**, and **Pull Request Acceptance Criteria**.
+BioNexus reviews claims made from completed multi-donor single-cell DE analyses. A reproducible missed finding or false alarm is a good starting point for a contribution. Use the existing rule, test and pilot record where possible. New specification numbers are frozen pending the first recorded non-author review sign-off. [First review](docs/quickstart-shadow-audit.md) · [Specification status](spec/README.md)
 
 ---
 
@@ -18,7 +16,7 @@ BioNexus is built on an uncompromising commitment to scientific veracity. Every 
 ### 2. "One Feature → One Canonical Implementation"
 - Each biological functionality in BioNexus must have exactly **one designated Canonical implementation** (e.g. `single-cell-rna-qc` is the single canonical entry point for scRNA-seq QC and clustering).
 - Do not create parallel, duplicate, or divergent implementations of the same analytical pipeline.
-- All multi-platform manifests (`plugin.json`, `mcp.json`, `.claude-plugin/`, `.codex/`, `marketplace.json`) are compiled from the Single Source of Truth (`bionexus.registry.yaml`).
+- Generate client manifests and the plugin mirror from `bionexus.registry.yaml` and the root `skills/` and `scripts/` directories with `python scripts/registry_compiler.py --generate`. See the [host installation paths](docs/plugin-distribution.md).
 
 ### 3. Explicit Backend Probing & Deterministic Refusal
 - Never claim an algorithm ran if it did not.

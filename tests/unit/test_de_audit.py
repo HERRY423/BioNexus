@@ -126,8 +126,8 @@ def test_de_table_pseudoreplication_tiny_pvalues():
     tiny_p_finding = next(
         f for f in result.findings if f.rule_id == "BFA-001c"
     )
-    assert tiny_p_finding.severity == FindingSeverity.HIGH_IMPACT
-    assert result.overall_status == "NEEDS_REVISION"
+    assert tiny_p_finding.severity == FindingSeverity.ADVISORY
+    assert result.overall_status == "NEEDS_DATA"
     assert not result.passed
 
 
@@ -582,6 +582,7 @@ def test_extreme_p_diagnostic_signal_wording():
     result = audit_differential_expression(de_table=de_data)
     f = next(f for f in result.findings if f.rule_id == "BFA-001c")
     assert "诊断信号" in f.title
-    assert "diagnostic signal" in f.impact_on_conclusion
-    assert "methodological invalidity" in f.impact_on_conclusion
-    assert "非方法学无效" in f.impact_on_conclusion
+    assert "仅凭这些 P 值无法判定有伪重复" in f.impact_on_conclusion
+    assert "效应量" in f.impact_on_conclusion
+    assert f.step_or_location == "DE table column 'pvalue'"
+    assert f.evidence_data["tiny_p_count"] == 15

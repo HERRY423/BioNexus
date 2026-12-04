@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORD = "review/trust-restoration-2026-09-19/CORRECTIONS-rc9.json"
+RECORD = "review/trust-restoration-2026-09-19/CORRECTIONS-de-benchmark.json"
 
 
 def check(root: Path, record: str = RECORD) -> dict[str, Any]:
@@ -25,8 +25,17 @@ def check(root: Path, record: str = RECORD) -> dict[str, Any]:
     try:
         corrections = json.loads((root / record).read_text(encoding="utf-8"))
         prior = corrections.get("supersedes")
-        if prior and digest(prior["path"]) != prior["sha256"]:
-            errors.append("Prior correction record changed")
+        seen = {(root / record).resolve()}
+        while prior:
+            prior_path = root / prior["path"]
+            if prior_path.resolve() in seen or digest(prior["path"]) != prior["sha256"]:
+                errors.append("Prior correction record changed")
+                break
+            seen.add(prior_path.resolve())
+            predecessor = json.loads(prior_path.read_text(encoding="utf-8"))
+            if not isinstance(predecessor, dict):
+                raise ValueError("Prior correction record must be an object")
+            prior = predecessor.get("supersedes")
         if corrections.get("scientific_authorization") != "NONE":
             errors.append("Correction must not authorize scientific claims")
         if not corrections.get("records"):

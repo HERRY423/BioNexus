@@ -5,6 +5,8 @@ description: Prepare nf-core samplesheets, cluster nextflow.config, and write la
 
 # nf-core Pipeline Deployment & Cluster Execution
 
+This optional pack includes upstream nf-core reference material. BioNexus adds the local launch wrapper. [Anthropic Bio-Research source](https://github.com/anthropics/knowledge-work-plugins/tree/93a4bd1e3f6d2fcdb8a826e036fe4a2c2fa006c6/bio-research/skills/nextflow-development) · [Apache 2.0 license](LICENSE.txt)
+
 Run nf-core bioinformatics pipelines on local machines, HPC clusters (Slurm, PBS, SGE, LSF), or Cloud Batch environments (AWS Batch, Google Cloud Batch).
 
 ## Supported nf-core Pipelines

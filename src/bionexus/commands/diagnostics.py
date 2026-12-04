@@ -110,7 +110,7 @@ def handle_list_skills(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(records, indent=2))
     else:
-        print(f"\n=== BioNexus Skill Inventory ({len(records)} Skills) ===\n")
+        print(f"\n=== BioNexus Skill Inventory ({len(records)} skills, including optional packs) ===\n")
         print(as_markdown_table(records))
         print()
     return 0

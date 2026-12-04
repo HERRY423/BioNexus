@@ -5,6 +5,8 @@ description: This skill should be used when scientists need help with research p
 
 # Scientific Problem Selection Skills
 
+This optional pack reproduces the upstream problem-selection guide and worksheets. [Anthropic Bio-Research source](https://github.com/anthropics/knowledge-work-plugins/tree/93a4bd1e3f6d2fcdb8a826e036fe4a2c2fa006c6/bio-research/skills/scientific-problem-selection) · [Apache 2.0 license](LICENSE.txt)
+
 A conversational framework for systematic scientific problem selection based on Fischbach & Walsh's "Problem choice and decision trees in science and engineering" (Cell, 2024).
 
 ## Getting Started

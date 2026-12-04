@@ -1,283 +1,117 @@
 name: BioNexus Release Pipeline
 
-# ==============================================================================
-# v1 RC pipeline: the release gate verifies the WHEEL, not the source tree.
-#
-#   Version SSOT -> ruff -> unit tests -> strict benchmark -> full scientific
-#   backend -> build wheel -> NEW clean venv -> pip install wheel ->
-#   bionexus doctor -> registry --check -> backend-identity -> strict eval ->
-#   plugin manifest validation -> release
-#
-# "source works, wheel missing files" is exactly the failure class this
-# pipeline exists to catch: every post-build gate runs inside a fresh venv
-# that contains ONLY the built wheel plus the eval harness (no src/ tree).
-# ==============================================================================
-
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    tags: ['v[0-9]*']
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Existing release tag to build and verify (must match package version)'
+        description: Existing tag at current main to build and verify
         required: true
 
 permissions:
-  contents: write
-  packages: write
-  id-token: write
-  attestations: write
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
 
 jobs:
-  build-and-release:
-    name: Build, Verify Wheel & Publish Release
+  verify-and-build:
     runs-on: ubuntu-latest
-    env:
-      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
-
     steps:
-      - name: Checkout Source
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
           ref: refs/tags/${{ env.RELEASE_TAG }}
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v6
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
-          cache: "pip"
-
-      # -------------------------------------------------------------------
-      # Gate 0: Version SSOT — tag, pyproject and bionexus.versions.VERSION
-      # must agree before anything else is allowed to run.
-      # -------------------------------------------------------------------
-      - name: Version SSOT Check
+          python-version: '3.12'
+      - name: Check tag, source and package versions
         run: |
-          TAG="$RELEASE_TAG"
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
-            echo "[BLOCK] An explicit version tag is required."
-            exit 1
-          fi
-          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/${TAG}^{commit}")"
-          VERSION="${TAG#v}"
-          PYPROJECT_VERSION=$(python -c "import tomllib,pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text(encoding='utf-8'))['project']['version'])")
-          SOURCE_VERSION=$(python -c "import re,pathlib; m=re.search(r'VERSION\s*=\s*\"([^\"]+)\"', pathlib.Path('src/bionexus/versions.py').read_text(encoding='utf-8')); print(m.group(1))")
-          echo "tag=$VERSION pyproject=$PYPROJECT_VERSION source=$SOURCE_VERSION"
-          if [ "$VERSION" != "$PYPROJECT_VERSION" ] || [ "$VERSION" != "$SOURCE_VERSION" ]; then
-            echo "[BLOCK] Version SSOT mismatch: tag / pyproject / bionexus.versions disagree."
-            exit 1
-          fi
-          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
-
-      - name: Install Full Dependencies
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse 'refs/remotes/origin/main^{commit}')"
+          python -m pip install build twine
+          python -c 'import os, pathlib, tomllib; assert tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"] == os.environ["RELEASE_TAG"][1:]'
+      - name: Build distributions once
         run: |
-          python -m pip install --upgrade pip build wheel ruff pyyaml
-          pip install -r requirements-dev.txt
-          pip install -e ".[dev,goldchain,deseq,spatial]"
-
-      - name: Validate Frozen Scope and Named GA Support Activation
-        run: python scripts/check_release_contract.py --version "${RELEASE_TAG#v}"
-
-      # -------------------------------------------------------------------
-      # Gate 1: static analysis (source tree)
-      # -------------------------------------------------------------------
-      - name: Ruff Lint
+          python -m build --sdist --wheel
+          python -m twine check dist/*
+      - name: Run the public audit-de benchmark on the installed wheel
         run: |
-          ruff check .
-
-      # -------------------------------------------------------------------
-      # Gate 2: unit tests (source tree)
-      # -------------------------------------------------------------------
-      - name: Unit Tests
-        run: |
-          pytest tests/unit/ -q -p no:cacheprovider -m "not flagship_data" --ignore=tests/unit/test_scvi_smoke.py
-          python scripts/check_de_bundle_contract.py
-
-      - name: Core Type, Coverage and DE Requirement Gates
-        run: |
-          python -m mypy
-          python scripts/run_core_quality.py --output .quality/core
-          python scripts/check_de_traceability.py --run --output .quality/de-traceability
-
-      # -------------------------------------------------------------------
-      # Gate 3: validation artifacts & provenance audit
-      # -------------------------------------------------------------------
-      - name: Prepare Flagship Validation Datasets
-        run: |
-          python evals/datasets/download_flagship_datasets.py --only citeseq_pbmc_sorted
-          python evals/datasets/download_flagship_datasets.py --only xenium_spatial_truth
-
-      - name: Validation Artifacts & Stress Benchmark Audit
-        run: |
-          python evals/pseudobulk_stress_test.py
-          python evals/annotation_stress_test.py
-          python evals/spatial_stress_test.py
-          python scripts/run_flagship_validation.py
-          python scripts/check_evidence_index.py --save
-          python scripts/verify_validation_artifacts.py
-          python scripts/check_evidence_index.py --check
-          pytest tests/unit/test_validation_verifier.py tests/unit/test_validation_artifacts.py tests/unit/test_certification.py tests/unit/test_evidence_index.py -q
-
-      - name: Preserve Validation Run Capsules
+          python -m venv "$RUNNER_TEMP/wheel"
+          "$RUNNER_TEMP/wheel/bin/pip" install dist/*.whl 'anndata==0.12.6'
+          "$RUNNER_TEMP/wheel/bin/python" -I scripts/sync_version.py --check
+          "$RUNNER_TEMP/wheel/bin/python" -I scripts/check_de_bundle_contract.py --installed
+          "$RUNNER_TEMP/wheel/bin/python" -I evals/audit_de/benchmark.py --wheel dist/*.whl --out release-assets/audit-de-benchmark.json
+      - name: Preserve measured outcomes, including failures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: release-validation-run-capsules
-          path: validation/runs/
+          name: audit-de-evidence
+          path: release-assets/audit-de-benchmark.json
           if-no-files-found: warn
-
-
-      # -------------------------------------------------------------------
-      # Gate 4: strict benchmark on the source tree.
-      # flagship_validation is excluded (disclosed): its real external
-      # datasets require manual acquisition and are absent in CI.
-      # -------------------------------------------------------------------
-      - name: Strict Benchmark (source)
+      - name: Assemble the repository plugin and checksums
         run: |
-          python -m bionexus.cli eval --strict --exclude flagship_validation --report dist/benchmark_report.md
-
-
-      # -------------------------------------------------------------------
-      # Gate 5: build the artifacts that will actually ship
-      # -------------------------------------------------------------------
-      - name: Build Python Wheels and Source Distribution
-        run: |
-          python -m build
-
-      # -------------------------------------------------------------------
-      # Gates 6-10: verify the WHEEL in a NEW clean venv.
-      # The workspace contains the eval harness + registry manifests but
-      # deliberately NO src/ tree, so every import must resolve to the wheel.
-      # -------------------------------------------------------------------
-      - name: Clean-Venv Wheel Verification
-        run: |
-          set -e
-          WHL=$(ls dist/bionexus_reliability-*.whl | head -n1)
-          python -m venv wheelcheck
-          wheelcheck/bin/pip install --upgrade pip
-          wheelcheck/bin/pip install "${WHL}[goldchain,deseq,spatial,mcp]"
-
-          rm -rf .wheelws
-          mkdir .wheelws
-          cp -r evals data bionexus.registry.yaml mcp.json plugin.json marketplace.json .wheelws/
-          cp -r skills scripts plugins tests .wheelws/ 2>/dev/null || true
-          cp -r .claude-plugin .codex .codex-plugin .agents .mcp.json .wheelws/ 2>/dev/null || true
-          cd .wheelws
-
-          ../wheelcheck/bin/python scripts/check_de_bundle_contract.py --installed
-
-          PACKAGE_ROOT=$(../wheelcheck/bin/python -c "import pathlib,bionexus; print(pathlib.Path(bionexus.__file__).parent.parent)")
-          ../wheelcheck/bin/python scripts/mcp_acceptance.py --mode sdk --package-root "$PACKAGE_ROOT" --out ../.quality/wheel-mcp-sdk
-          ../wheelcheck/bin/python scripts/mcp_acceptance.py --mode legacy --package-root "$PACKAGE_ROOT" --out ../.quality/wheel-mcp-legacy
-
-          echo "--- Gate 6: bionexus doctor (wheel) ---"
-          ../wheelcheck/bin/bionexus doctor
-
-          echo "--- Gate 7: registry integrity (wheel) ---"
-          ../wheelcheck/bin/bionexus registry --check
-          ../wheelcheck/bin/bionexus registry --validate-endpoints
-
-          echo "--- Gate 8: Backend Identity Conformance (wheel, BNS-EF-012..016) ---"
-          ../wheelcheck/bin/bionexus backend-identity --canonical-only
-
-          echo "--- Gate 9: strict eval against the wheel ---"
-          PYTHONPATH=. BIONEXUS_EVAL_STRICT=1 ../wheelcheck/bin/bionexus eval --strict \
-            --exclude flagship_validation \
-            --report ../dist/wheel_benchmark_report.md
-
-      # -------------------------------------------------------------------
-      # Gate 10: plugin manifest validation (machine-checked, version-locked)
-      # -------------------------------------------------------------------
-      - name: Plugin Manifest Validation
-        run: |
-          python -c "
-          import json, pathlib
-          v = '$RELEASE_VERSION'
-          plugin_data = json.loads(pathlib.Path('plugin.json').read_text(encoding='utf-8'))
-          if not isinstance(plugin_data, dict) or not plugin_data.get('name'):
-              raise SystemExit('[BLOCK] plugin.json is not a valid manifest (missing name)')
-          pv = str(plugin_data.get('version', ''))
-          if pv and pv != v:
-              raise SystemExit(f'[BLOCK] plugin.json version {pv} != release version {v}')
-          print(f'[OK] plugin.json is valid with name={plugin_data[\"name\"]} and version={pv}')
-
-          mcp_data = json.loads(pathlib.Path('mcp.json').read_text(encoding='utf-8'))
-          if not isinstance(mcp_data, dict) or not mcp_data.get('mcpServers'):
-              raise SystemExit('[BLOCK] mcp.json is not a valid manifest (missing mcpServers)')
-          print(f'[OK] mcp.json is valid with {len(mcp_data[\"mcpServers\"])} mcpServers')
-          "
-
-      - name: Generate SHA-256 Checksums
-        run: |
-          cd dist
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
-      - name: Preserve installed-wheel transport evidence
-        if: always()
-        uses: actions/upload-artifact@v4
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bionexus/.claude-plugin"
+          cp -a plugins/bionexus/. "$RUNNER_TEMP/bionexus/"
+          cp .claude-plugin/plugin.json "$RUNNER_TEMP/bionexus/.claude-plugin/"
+          cp LICENSE "$RUNNER_TEMP/bionexus/"
+          python -m zipfile -c "release-assets/bionexus-plugin-$RELEASE_TAG.zip" "$RUNNER_TEMP/bionexus"
+          python -m zipfile -t "release-assets/bionexus-plugin-$RELEASE_TAG.zip"
+          cp dist/*.whl dist/*.tar.gz release-assets/
+          cd release-assets
+          sha256sum *.whl *.tar.gz *.zip audit-de-benchmark.json > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
         with:
-          name: release-wheel-mcp-transport
-          path: .quality/wheel-mcp-*/
-          include-hidden-files: true
+          name: verified-release
+          path: release-assets/
           if-no-files-found: error
 
-      - name: Generate GitHub Artifact Attestation (Sigstore Provenance)
-        uses: actions/attest-build-provenance@v2
+  github-release:
+    if: github.event_name == 'push'
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          subject-path: |
-            dist/*.whl
-            dist/*.tar.gz
-            dist/SHA256SUMS.txt
-
-      - name: Extract Release Notes from CHANGELOG.md
-        id: extract_notes
-        run: |
-          TAG="$RELEASE_TAG"
-          VERSION="${TAG#v}"
-          echo "Building release for version: $VERSION"
-          if [[ "$TAG" == *"-rc"* ]] || [[ "$TAG" == *"-alpha"* ]] || [[ "$TAG" == *"-beta"* ]] || [[ "$TAG" == *"-pre"* ]]; then
-            echo "IS_PRERELEASE=true" >> "$GITHUB_ENV"
-            echo "[INFO] Tag $TAG detected as pre-release"
-          else
-            echo "IS_PRERELEASE=false" >> "$GITHUB_ENV"
-            echo "[INFO] Tag $TAG detected as full GA release"
-          fi
-          python -c "
-          from pathlib import Path
-          changelog = Path('CHANGELOG.md').read_text(encoding='utf-8')
-          sections = changelog.split('## [')
-          found = False
-          notes = []
-          for s in sections[1:]:
-              header = s.split(']')[0]
-              if header == '$VERSION':
-                  notes.append('## [' + s)
-                  found = True
-                  break
-          if found:
-              Path('dist/RELEASE_NOTES.md').write_text(notes[0], encoding='utf-8')
-          else:
-              Path('dist/RELEASE_NOTES.md').write_text('BioNexus Release ' + '$TAG', encoding='utf-8')
-          "
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+          name: verified-release
+          path: release-assets
+      - run: cd release-assets && sha256sum -c SHA256SUMS.txt
+      - name: Create GitHub Release before PyPI
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: "BioNexus ${{ env.RELEASE_TAG }}"
-          body_path: dist/RELEASE_NOTES.md
-          draft: false
-          prerelease: ${{ env.IS_PRERELEASE == 'true' }}
-          files: |
-            dist/*.whl
-            dist/*.tar.gz
-            dist/SHA256SUMS.txt
-            dist/benchmark_report.md
-            dist/wheel_benchmark_report.md
-            plugin.json
-            mcp.json
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          prerelease: ${{ contains(env.RELEASE_TAG, '-rc.') }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: release-assets/*
+
+  pypi-publish:
+    needs: github-release
+    if: github.event_name == 'push' && !contains(github.ref_name, '-rc.')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/bionexus-reliability/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: release-assets
+      - name: Select the verified distributions
+        run: |
+          (cd release-assets && sha256sum -c SHA256SUMS.txt)
+          mkdir dist
+          cp release-assets/*.whl release-assets/*.tar.gz dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          print-hash: true

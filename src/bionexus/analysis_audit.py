@@ -491,11 +491,12 @@ def audit_analysis(path: str | Path) -> AnalysisAuditResult:
                 _finding(
                     "BFA-001", "cell-level pseudoreplication", "BN-F002", "FATAL",
                     f"cell {de_cell.index}", line_of(de_cell, _CONDITION_GROUPBY),
-                    "Condition-level differential testing is invoked at cell level with no pseudobulk "
-                    "aggregation or donor-level grouping: thousands of cells from one sample are being "
-                    "treated as independent biological replicates.",
-                    "Aggregate raw counts per (donor, cell_type, condition) into pseudobulk, then test "
-                    "donors (n >= 2 per condition) with a NB GLM; or relabel as exploratory within-sample ranking.",
+                    "The code compares conditions across cells. No donor-level aggregation was found for "
+                    "this call. If it produced the reported results, cells from the same donor could be "
+                    "counted as independent replicates.",
+                    "Check which model produced the table. For a donor-level comparison, aggregate raw counts "
+                    "by donor, cell type and condition and fit the planned contrast, or use a model that accounts "
+                    "for cells nested within donors. A cell-level ranking can be reported as exploratory.",
                 )
             )
         # BFA-005 inappropriate statistical unit (donor column exists but unused)

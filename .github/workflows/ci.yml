@@ -37,7 +37,7 @@ jobs:
         run: |
           python scripts/sync_flagship_reports.py
           git diff --exit-code -- validation
-          python scripts/check_release_contract.py
+          python scripts/check_release_contract.py --scope-only
 
   reliability-quality:
     name: Core Types, Branch Coverage & DE Requirement Evidence

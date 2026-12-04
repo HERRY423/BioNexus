@@ -19,6 +19,8 @@ preserved original files with their unchanged original digests. Corrected
 public views are withdrawal notices; they are not attributed to a new
 scientific execution. Existing negative studies remain unchanged.
 
+The current correction binds the README and changelog to the measured DE release profile. Each predecessor retains its own original digests. [DE benchmark revision](../review/trust-restoration-2026-09-19/CORRECTIONS-de-benchmark.json) · [Onboarding revision](../review/trust-restoration-2026-09-19/CORRECTIONS-de-onboarding.json) · [rc9 record](../review/trust-restoration-2026-09-19/CORRECTIONS-rc9.json)
+
 The evidence index enforces fixed development ceilings even when an input
 report self-declares PASS or APPROVED. These five records have no promotion
 edges. Flagship independent-ground-truth, external-host and external-review

@@ -183,6 +183,7 @@ def test_clean_design_without_de_results_is_needs_data():
 
     result = audit_differential_expression(adata=adata)
     assert result.overall_status == "NEEDS_DATA"
+    assert result.cohort_summary["n_cells"] == 600
     assert not result.passed
     assert result.blocker_count == 0
     assert result.claim_boundary.overall_maturity == "NOT_ASSESSED"

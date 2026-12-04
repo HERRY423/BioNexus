@@ -120,6 +120,11 @@ def test_marketplace_serializations_are_host_specific():
     openai_marketplace = to_openai_marketplace_json(registry)
     claude_marketplace = to_claude_marketplace_json(registry)
 
+    assert not (_REPO_ROOT / "marketplace.json").exists()
+    for marketplace in (openai_marketplace, claude_marketplace):
+        assert [entry["name"] for entry in marketplace["plugins"]] == ["bionexus-reliability"]
+    for client in registry["clients"].values():
+        assert (_REPO_ROOT / client["marketplace_manifest"]).is_file()
     openai_entry = openai_marketplace["plugins"][0]
     assert openai_entry["source"] == {"source": "local", "path": "./plugins/bionexus"}
     assert openai_entry["policy"] == {"installation": "AVAILABLE", "authentication": "ON_INSTALL"}

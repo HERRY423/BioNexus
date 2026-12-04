@@ -49,6 +49,8 @@ def render_summary_text(result: Any, use_color: bool = True) -> str:
         conds = result.cohort_summary.get("conditions", {})
         cells = result.cohort_summary.get("n_cells", "未知")
         lines.append(f"  队列概况: 供体总数 N={donors} | 细胞总数: {cells} | 条件分布: {conds}")
+        if "n_metadata_rows" in result.cohort_summary:
+            lines.append(f"  输入元数据行数: {result.cohort_summary['n_metadata_rows']}")
 
     # 1. 哪个问题会影响当前结论
     lines.append(f"\n{bold}--------------------------------------------------------------------------------{reset}")
@@ -135,6 +137,10 @@ def render_summary_text(result: Any, use_color: bool = True) -> str:
         from bionexus.de.selection import render_selection_history
         lines.append(render_selection_history(result.selection_history))
     lines.append(f"\n{bold}================================================================================{reset}\n")
+    for finding in result.findings:
+        if finding.guidance:
+            lines.extend(["", finding.rule_id + " · " + finding.guidance["action"], finding.guidance["command"],
+                          "Methods — " + finding.guidance["methods"], "Limitations — " + finding.guidance["limitations"]])
     return "\n".join(lines)
 
 
@@ -154,7 +160,9 @@ def render_markdown(result: Any) -> str:
     if result.cohort_summary:
         md.append("## 实验设计与队列概况")
         md.append(f"- **供体总数 (Donors)**: {result.cohort_summary.get('n_donors', 'N/A')}")
-        md.append(f"- **细胞总数 (Cells)**: {result.cohort_summary.get('n_cells', 'N/A')}")
+        md.append(f"- **细胞总数 (Cells)**: {result.cohort_summary.get('n_cells', '未知')}")
+        if "n_metadata_rows" in result.cohort_summary:
+            md.append(f"- **输入元数据行数**: {result.cohort_summary['n_metadata_rows']}")
         conds = result.cohort_summary.get("conditions", {})
         if conds:
             cond_str = ", ".join([f"{k}: {v} 供体" for k, v in conds.items()])
@@ -246,4 +254,12 @@ def render_markdown(result: Any) -> str:
         from bionexus.de.selection import render_selection_history
         md.append(render_selection_history(result.selection_history))
     md.append("---\n*BioNexus Scientific Assertion Firewall (BNS-013 / BNS-015)*\n")
+    for finding in result.findings:
+        if finding.guidance:
+            advice = finding.guidance
+            md.extend(["", f"### {finding.rule_id} · 可运行模板与论文措辞", "", advice["action"], "",
+                       "```" + advice.get("language", "bash"), advice["command"], "```", "", "**Methods**", "", advice["methods"],
+                       "", "**Limitations**", "", advice["limitations"]])
+            if advice.get("python"):
+                md.extend(["", "```python", advice["python"], "```"])
     return "\n".join(md)

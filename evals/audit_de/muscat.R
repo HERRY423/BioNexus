@@ -1,0 +1,17 @@
+suppressPackageStartupMessages(library(muscat))
+suppressPackageStartupMessages(library(SingleCellExperiment))
+a <- commandArgs(trailingOnly=TRUE)
+counts <- as.matrix(read.csv(a[1], row.names=1, check.names=FALSE))
+meta <- read.csv(a[2], row.names=1, check.names=FALSE, colClasses="character")
+stopifnot(identical(colnames(counts), rownames(meta)))
+sce <- SingleCellExperiment(assays=list(counts=counts), colData=meta)
+sce <- prepSCE(sce, kid="cell_type", gid="condition", sid="sample_id", drop=FALSE)
+pb <- aggregateData(sce, assay="counts", by=c("cluster_id","sample_id"), verbose=FALSE)
+samples <- unique(meta[c("sample_id","donor","condition")])
+samples <- samples[match(colnames(pb), samples$sample_id), ]
+samples$donor <- factor(samples$donor)
+samples$condition <- relevel(factor(samples$condition), ref="ctrl")
+design <- model.matrix(~donor + condition, samples)
+rownames(design) <- samples$sample_id
+out <- pbDS(pb, method="edgeR", design=design, coef=ncol(design), verbose=FALSE)
+write.csv(out$table[[1]][[1]], a[3], row.names=FALSE)

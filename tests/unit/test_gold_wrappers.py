@@ -18,8 +18,8 @@ sys.path.insert(0, str(PROJECT_ROOT / "skills" / "nextflow-development" / "scrip
 from bionexus.gate import DoctorGateError, _enforce_ready
 
 
-def test_default_scrna_skill_does_not_recommend_soupx():
-    text = (PROJECT_ROOT / "skills" / "single-cell-rna-qc" / "SKILL.md").read_text(encoding="utf-8")
+def test_reference_scrna_skill_does_not_recommend_soupx():
+    text = (PROJECT_ROOT / "skills" / "single-cell-rna-qc" / "SKILL.reference.md").read_text(encoding="utf-8")
     assert "Approach 1: Complete QC Pipeline (Recommended)" not in text
     assert "qc_analysis.py" in text
     assert "grade C" in text.lower() or "heuristics" in text.lower()

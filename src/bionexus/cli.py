@@ -119,7 +119,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     _configure_console_streams()
     parser = argparse.ArgumentParser(
         prog="bionexus",
-        description="BioNexus: The Scientific Reliability Layer for Agentic Biology",
+        description="Review multi-donor single-cell differential expression. Try bionexus audit-de --demo --bundle review-demo",
     )
     parser.add_argument(
         "-v",

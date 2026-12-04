@@ -4,6 +4,8 @@
 **Applies to**: `evals/datasets/biofailurebench.yaml`, `evals/biofailurebench.py`, `evals/runner.py`
 **Normative language**: RFC 2119 / RFC 8174. Requirement IDs are stable and never reused.
 
+The executable DE release profile runs the installed `bionexus audit-de` on native files from published single-cell studies. It records rule-level recall, false alerts on correct analyses, abstentions and cold CLI time. The following sections describe the host-agent prompt corpus. [DE cases, scoring and reproduction](../evals/audit_de/README.md)
+
 ## 1. Purpose
 
 BioFailureBench does not test "can the AI answer biology questions".

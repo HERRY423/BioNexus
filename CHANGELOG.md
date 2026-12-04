@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 1.0.0 release candidate for the stable tag
+
+- `audit-de` reads Seurat, Scanpy, DESeq2, PyDESeq2, edgeR and muscat exports and can confirm metadata columns interactively.
+- Findings include repair commands and draft Methods and Limitations tied to the supplied evidence.
+- The installed-wheel BioFailureBench DE profile records labeled outcomes and cold execution time on public inputs. The stable tag publishes the verified distributions through PyPI Trusted Publishing. [DE benchmark](evals/audit_de/README.md) · [Release procedure](RELEASE.md)
+
+
 ## [1.0.0-rc.9] - 2026-10-22
 
 ### Evidence contracts and transport corrections

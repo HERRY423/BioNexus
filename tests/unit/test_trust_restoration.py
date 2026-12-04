@@ -1,5 +1,6 @@
 """Regression checks for development evidence and reachable MCP transport."""
 import asyncio
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -20,13 +21,19 @@ def test_release_correction_keeps_original_snapshot_and_current_bindings():
     assert result["status"] == "PASS", result["errors"]
 
 
-def test_release_correction_rejects_mutated_predecessor(tmp_path):
+@pytest.mark.parametrize("intermediate_revision", [False, True])
+def test_release_correction_rejects_mutated_predecessor(tmp_path, intermediate_revision):
     from scripts.check_trust_restoration import check
 
     record = tmp_path / "review/corrections.json"
     record.parent.mkdir()
     (tmp_path / "old.json").write_text("changed")
-    record.write_text(json.dumps({"supersedes": {"path": "old.json", "sha256": "0" * 64},
+    prior = {"path": "old.json", "sha256": "0" * 64}
+    if intermediate_revision:
+        middle = tmp_path / "middle.json"
+        middle.write_text(json.dumps({"supersedes": prior}))
+        prior = {"path": middle.name, "sha256": hashlib.sha256(middle.read_bytes()).hexdigest()}
+    record.write_text(json.dumps({"supersedes": prior,
                                  "scientific_authorization": "NONE", "records": []}))
     result = check(tmp_path, "review/corrections.json")
     assert "Prior correction record changed" in result["errors"]

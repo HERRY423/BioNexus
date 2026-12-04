@@ -37,6 +37,10 @@ def test_empty_or_unknown_schema_is_not_a_valid_registry(tmp_path):
 def test_spec_registry_is_unique_contiguous_and_complete():
     spec_dir = Path(__file__).resolve().parents[2] / "spec"
     assert validate_spec_registry(spec_dir) == []
+    rows = (spec_dir / "README.md").read_text(encoding="utf-8").splitlines()
+    for entry in yaml.safe_load((spec_dir / "registry.yaml").read_text(encoding="utf-8"))["documents"]:
+        row = next(line for line in rows if line.startswith(f"| [{entry['id']}]"))
+        assert f"| `{entry['status']}` |" in row
 
 
 def test_numbering_freeze_is_locked_at_bns_025():

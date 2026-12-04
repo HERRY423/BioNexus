@@ -66,7 +66,7 @@ def _record_metadata_checks(
                 check_id="donor_imbalance",
                 title="供体细胞贡献失衡",
                 status=CheckStatus.MISSING_EVIDENCE,
-                summary="未提供细胞类型列，供体失衡未评估。",
+                summary="缺少带细胞类型的逐细胞记录，无法计算各供体的细胞占比。",
                 required_for_pass=False,
             )
         )
@@ -138,16 +138,14 @@ def _audit_metadata(
     min_cells_per_donor: int = 20,
 ) -> None:
     """Audit biological replicates, donor imbalance, and batch confounding."""
-    cohort_summary["n_cells"] = len(obs_df)
-
     if not d_col:
         findings.append(
             DEFinding(
                 rule_id="BFA-005",
-                severity=FindingSeverity.BLOCKER,
+                severity=FindingSeverity.ADVISORY,
                 category=FindingCategory.DONOR_REPLICATES,
                 title="缺失供体/生物学重复标识 (Missing Biological Replicate Identifiers)",
-                impact_on_conclusion="元数据中未发现供体/样本列，无法区分细胞间变异与供体间真实生物学变异。直接进行组间差异分析构成纯粹伪重复，产出大量假阳性基因。",
+                impact_on_conclusion="当前元数据未确认供体标识，无法核对独立重复数。请从原始研究设计确认样本与供体的对应关系。",
                 step_or_location="sample_metadata / adata.obs",
                 minimal_fix="在 adata.obs 中补充供体标识列（例如 adata.obs['donor_id'] = ...），确保每个细胞可归属至具体生物学个体。",
             )
@@ -156,7 +154,7 @@ def _audit_metadata(
             CheckRecord(
                 check_id="donor_replicates",
                 title="供体/生物学重复设计",
-                status=CheckStatus.ISSUE_FOUND,
+                status=CheckStatus.MISSING_EVIDENCE,
                 summary="元数据中未发现供体/样本列。",
                 required_for_pass=True,
             )
@@ -181,9 +179,19 @@ def _audit_metadata(
         )
         return
 
+    needed = [d_col] + ([c_col] if c_col else [])
+    incomplete = obs_df[needed].isna() | obs_df[needed].astype(str).apply(lambda col: col.str.strip().eq(""))
+    if incomplete.any().any():
+        affected = {str(col): int(n) for col, n in incomplete.sum().items() if n}
+        checks.append(CheckRecord(check_id="incomplete_metadata", title="供体/组别标识缺失",
+            status=CheckStatus.MISSING_EVIDENCE, required_for_pass=True,
+            summary=f"缺失的标识及行数 {affected}。请从原始样本登记表补全。以下仅统计标识完整的行。"))
+        obs_df = obs_df.loc[~incomplete.any(axis=1)]
+        if obs_df.empty:
+            return
     donors = obs_df[d_col].unique()
     cohort_summary["n_donors"] = len(donors)
-    cohort_summary["donors"] = list(donors)
+    cohort_summary["donors"] = [str(donor) for donor in donors]
 
     if not c_col:
         findings.append(
@@ -192,7 +200,7 @@ def _audit_metadata(
                 severity=FindingSeverity.ADVISORY,
                 category=FindingCategory.CLAIM_BOUNDARY,
                 title="未指定实验对比组别 (Condition Column Undetermined)",
-                impact_on_conclusion="未指定或未能自动推断 condition/disease 列，仅能审计聚类内部各供体的细胞分布特征。",
+                impact_on_conclusion="元数据中未识别到组别列，无法核对两组各有多少独立供体。",
                 minimal_fix="使用参数 --condition-col <列名> 指定实验对照分组（如 Disease vs Healthy）。",
             )
         )
@@ -218,8 +226,8 @@ def _audit_metadata(
             CheckRecord(
                 check_id="donor_imbalance",
                 title="供体细胞贡献失衡",
-                status=CheckStatus.MISSING_EVIDENCE if not ct_col else CheckStatus.ASSESSED,
-                summary="无组别列，仅能描述供体细胞分布。" if not ct_col else "已检查细胞类型内供体分布。",
+                status=CheckStatus.MISSING_EVIDENCE,
+                summary="缺少组别列，本次未评估供体细胞占比。",
                 required_for_pass=False,
             )
         )
@@ -227,7 +235,7 @@ def _audit_metadata(
 
     # 1. Biological replicates per condition
     cond_donor_counts: Dict[str, int] = {}
-    for cond, sub in obs_df.groupby(c_col, observed=False):
+    for cond, sub in obs_df.groupby(c_col, observed=True):
         cond_donor_counts[str(cond)] = sub[d_col].nunique()
     cohort_summary["conditions"] = cond_donor_counts
 
@@ -240,13 +248,13 @@ def _audit_metadata(
                 severity=FindingSeverity.BLOCKER,
                 category=FindingCategory.DONOR_REPLICATES,
                 title=f"生物学重复严重不足 (N={min_donors} < 2 Replicates per Condition)",
-                impact_on_conclusion=f"至少有一个实验组别仅有 {min_donors} 个供体/动物。统计学自由度为 0，无法估算组内真实生物学离散度（Biological Dispersion）。任何观察到的差异基因均可能来自个体的私有特征。",
+                impact_on_conclusion=f"至少有一个实验组别仅有 {min_donors} 个供体/动物。该组内无法由独立供体重复估计个体间变异。观察到的差异可能受个体背景影响。",
                 sample_or_donor=", ".join([f"{k} (N={v})" for k, v in cond_donor_counts.items() if v < 2]),
                 step_or_location="Experimental Design / Sample Intake",
                 minimal_fix=(
-                    "# 无法仅靠算法修正零生物学重复缺陷：\n"
-                    "# 1. 必须补测至少 2~3 例独立生物学重复；\n"
-                    "# 2. 若无法补测，必须在文稿中明确降级为「单个病人的探索性观察 (Exploratory Case Study)」，严禁声称任何群体结论。"
+                    "核实每组独立供体数与配对情况。\n"
+                    "报告个体水平效应，按研究设计评估所需的额外供体数。\n"
+                    "若无法增加供体，将受限的组间比较写为队列内的探索性观察。"
                 ),
                 evidence_data={"donors_by_condition": cond_donor_counts},
             )
@@ -258,13 +266,13 @@ def _audit_metadata(
                 severity=FindingSeverity.HIGH_IMPACT,
                 category=FindingCategory.DONOR_REPLICATES,
                 title="生物学重复临界不足 (N=2 Replicates per Condition)",
-                impact_on_conclusion="每组仅有 2 个生物学重复。虽然可运行 DESeq2/EdgeR，但方差估计完全依赖基因间的经验贝叶斯收缩（Empirical Bayes Shrinkage），检出力较低且易受离群值干扰。只能作为初步探索，不足以支持稳健人群外推。",
+                impact_on_conclusion="至少一个条件只有两位独立供体。该组的个体差异估计不稳定，单一供体就可能改变效应方向。报告逐供体效应，并将人群外推限于探索性解释。",
                 sample_or_donor=", ".join([f"{k} (N={v})" for k, v in cond_donor_counts.items() if v == 2]),
                 step_or_location="Experimental Design",
                 minimal_fix=(
-                    "# 最小修复与风险声明：\n"
-                    "# 1. 推荐将队列扩充至 N >= 3 供体/组；\n"
-                    "# 2. 在论文中声明结果为探索性（Exploratory），并在关键基因上补充 qPCR 或流式正交验证。"
+                    "核实样本登记，并报告各组实际供体数。\n"
+                    "展示各供体的效应和不确定性。\n"
+                    "明确队列内探索性质，有条件时用独立供体复核。"
                 ),
                 evidence_data={"donors_by_condition": cond_donor_counts},
             )
@@ -273,10 +281,10 @@ def _audit_metadata(
             PIDecisionItem(
                 decision_id="PI-DEC-01",
                 title="N=2 供体实验设计结论定性裁决",
-                context=f"当前每组仅有 2 例供体 ({cond_donor_counts})，低于 Nature/Cell 子刊对群体单细胞差异表达默认推荐的 N>=3 门槛。",
-                option_a="[推荐] 保持现有数据，但在文稿 Results 中将结论严格界定为「队列内部探索性候选基因 (Exploratory Candidate Set)」，严禁使用因果或普适标志物措辞；",
-                option_b="暂停投稿，补测同批次 1~2 例同质供体后再行合并分析。",
-                tradeoff_explanation="选项 A 可快速推进组会交流或预印本发布，但正式审稿大概率被要求补样；选项 B 可一劳永逸达到审稿标准。",
+                context=f"至少一个条件只有 2 例供体 ({cond_donor_counts})，供体间差异和估计的不确定性都难以稳定评估。",
+                option_a="报告队列内的探索性候选基因，并展示逐供体效应。",
+                option_b="根据效应大小和精度要求设计独立供体验证。",
+                tradeoff_explanation="现有数据可以描述队列内差异。增加独立供体可以评估效应是否可重复。",
                 recommended_option="A",
             )
         )

@@ -89,6 +89,7 @@ class DEFinding:
     claim_affected: Optional[str] = None
     minimal_fix: str = ""
     evidence_data: Dict[str, Any] = field(default_factory=dict)
+    guidance: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -102,6 +103,7 @@ class DEFinding:
             "claim_affected": self.claim_affected,
             "minimal_fix": self.minimal_fix,
             "evidence_data": _portable_diagnostics(dict(self.evidence_data)),
+            **({"guidance": self.guidance} if self.guidance else {}),
         }
 
 
