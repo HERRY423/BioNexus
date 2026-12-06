@@ -1,6 +1,6 @@
 {
   "prog": "bionexus",
-  "description": "BioNexus: The Scientific Reliability Layer for Agentic Biology",
+  "description": "Review multi-donor single-cell differential expression. Try bionexus audit-de --demo --bundle review-demo",
   "actions": [
     {
       "kind": "_HelpAction",
@@ -976,6 +976,18 @@
               "type": null
             },
             {
+              "kind": "_StoreTrueAction",
+              "options": [
+                "--confirm-columns"
+              ],
+              "dest": "confirm_columns",
+              "nargs": 0,
+              "required": false,
+              "default": false,
+              "help": "Interactively confirm donor, condition, batch and cell-type mappings",
+              "type": null
+            },
+            {
               "kind": "_StoreAction",
               "options": [
                 "--donor-col"
@@ -1274,6 +1286,18 @@
               "required": false,
               "default": null,
               "help": "History head retained independently by the caller",
+              "type": null
+            },
+            {
+              "kind": "_StoreTrueAction",
+              "options": [
+                "--confirm-columns"
+              ],
+              "dest": "confirm_columns",
+              "nargs": 0,
+              "required": false,
+              "default": false,
+              "help": "Interactively confirm donor, condition, batch and cell-type mappings",
               "type": null
             },
             {

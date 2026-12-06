@@ -1,0 +1,631 @@
+{
+  "profile": "BNS-014/audit-de/v1",
+  "evaluated_at": "2026-12-04T15:09:47.589347+00:00",
+  "package_version": "1.0.0rc9",
+  "dependency_versions": {
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "anndata": "0.12.6"
+  },
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "scored_negative_cases": 9,
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "wheel_sha256": "39b2171a5ca8e5f0b6e95e5575fc9b9e5bb17c43bd74bd71fc876242e763bd0b",
+  "corpus_sha256": "5cda386813977645ea67b06ab42d8c8038620838b0a1b0e0a55cc17a48ed1b01",
+  "scorer_sha256": "211203505348c43eb0b654c6f872be88ff16a0c0f4853d67a08a581bcc0659c7",
+  "protocol": {
+    "profile": "BNS-014/audit-de/v1",
+    "minimum_recall": 0.9,
+    "maximum_false_positive_rate": 0.05,
+    "maximum_cold_p95_seconds": 15,
+    "scoring": "A positive requires all expected actionable rule IDs. Any BLOCKER/HIGH_IMPACT finding on a correct analysis is a false positive. Missing required assay evidence is reported separately. Crashes, unreadable inputs or malformed outputs invalidate the run.",
+    "case_counts": {
+      "positive": 11,
+      "negative": 9,
+      "unknown": 3
+    }
+  },
+  "counts": {
+    "TP": 6,
+    "FN": 5,
+    "TN": 8,
+    "FP": 1,
+    "UNEXPECTED": 2,
+    "ABSTAIN": 1
+  },
+  "recall": 0.5454545454545454,
+  "false_positive_rate": 0.1111111111111111,
+  "median_seconds": 1.417457,
+  "p95_seconds": 2.982811,
+  "sum_seconds": 36.043359,
+  "complete": false,
+  "gate": "FAIL",
+  "cases": [
+    {
+      "id": "kang-wilcoxon",
+      "label": "positive",
+      "family": "pseudoreplication",
+      "evidence": "executed null split",
+      "table": "",
+      "metadata": "",
+      "script": "",
+      "h5ad": "fixtures/kang-cell-wilcoxon.h5ad",
+      "execution": "",
+      "expected": "BFA-001",
+      "check": "de_results",
+      "input_sha256": {
+        "h5ad": "598a700a356fa6c1ed33f90e5313fc6544ea90762ae40ee581f1c03c9f803ab1"
+      },
+      "seconds": 2.557112,
+      "verdict": "TP",
+      "actionable_rules": [
+        "BFA-001"
+      ],
+      "audit_status": "BLOCKER_DETECTED",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "seurat-wilcoxon",
+      "label": "positive",
+      "family": "pseudoreplication",
+      "evidence": "executed null split",
+      "table": "fixtures/seurat-markers.csv",
+      "metadata": "fixtures/seurat-meta.csv",
+      "script": "seurat.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-001",
+      "check": "analysis_code",
+      "input_sha256": {
+        "table": "66fde8154e02c69d07f2d1302ca3283708b13adab712e50632bba2d66343a11a",
+        "metadata": "3f974894bdcbdc870844050e6116ffb6ad18c5afdf4468b85b7815858cdd7e46",
+        "script": "b575051238b879a1879e34ef75d486e5abcf9c2116882b5b1d89d16a3f03e2f5"
+      },
+      "seconds": 1.346994,
+      "verdict": "FN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "confounded",
+      "label": "positive",
+      "family": "confounding",
+      "evidence": "introduced batch design",
+      "table": "",
+      "metadata": "fixtures/confounded.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-004",
+      "check": "batch_confounding",
+      "input_sha256": {
+        "metadata": "b9f8d4990509fbd3e760f745c42fc0d927076534a9b6e510752f60394b119f2f"
+      },
+      "seconds": 1.441534,
+      "verdict": "TP",
+      "actionable_rules": [
+        "BFA-004"
+      ],
+      "audit_status": "BLOCKER_DETECTED",
+      "missing_required_checks": [
+        "de_results",
+        "fdr_and_testing",
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "one-paired-donor",
+      "label": "positive",
+      "family": "replication",
+      "evidence": "real cohort subset",
+      "table": "",
+      "metadata": "fixtures/small-1.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-001",
+      "check": "donor_replicates",
+      "input_sha256": {
+        "metadata": "bc73f5c29083641f9d68116dbe536cdb5518bdc96fa3e694a43f7ba80c59dbd7"
+      },
+      "seconds": 1.336113,
+      "verdict": "TP",
+      "actionable_rules": [
+        "BFA-001"
+      ],
+      "audit_status": "BLOCKER_DETECTED",
+      "missing_required_checks": [
+        "de_results",
+        "fdr_and_testing",
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "two-paired-donors",
+      "label": "positive",
+      "family": "replication",
+      "evidence": "real cohort subset",
+      "table": "",
+      "metadata": "fixtures/small-2.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-001b",
+      "check": "donor_replicates",
+      "input_sha256": {
+        "metadata": "4286cf6fec51e4639f0afba5168098e2a47c08d088b246d5170ea3033f6dce46"
+      },
+      "seconds": 1.498176,
+      "verdict": "TP",
+      "actionable_rules": [
+        "BFA-001b"
+      ],
+      "audit_status": "NEEDS_REVISION",
+      "missing_required_checks": [
+        "de_results",
+        "fdr_and_testing",
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "selected-family",
+      "label": "positive",
+      "family": "double use",
+      "evidence": "executed BH on selected genes",
+      "table": "fixtures/double_use.csv",
+      "metadata": "fixtures/kang-null-design.csv",
+      "script": "double_use.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-FAMILY",
+      "check": "analysis_code",
+      "input_sha256": {
+        "table": "eda3b94cb02a6544d7126189d0793053c776716d8b18e33f06be8094734085ca",
+        "metadata": "b52c25df5ff76a4708cfb99fb1cc092fe41d2ba80ee534e48006576da01614e1",
+        "script": "5ba7ddac4f376e3d6a6af6c6f53b566a0eb63cacf6b1f37d54660f7168468c69"
+      },
+      "seconds": 1.56872,
+      "verdict": "FN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "unused-filter",
+      "label": "positive",
+      "family": "gene filtering",
+      "evidence": "executed edgeR ignoring mask",
+      "table": "fixtures/edger-unused.csv",
+      "metadata": "fixtures/kang-paired-design.csv",
+      "script": "fixtures/edger-unused.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-FILTER",
+      "check": "analysis_code",
+      "input_sha256": {
+        "table": "f881916c08baccbb5aed4a83753d426dba5a9a7a8b37cef6e922cee0e1f2d8ce",
+        "metadata": "3c93de9213f1d5cd985847b8ad9ede0357f737054a7bef6b8c37e0d9ad089949",
+        "script": "5d9ffda3f6341a69322e6754c72c6a95d35e5b8cc1ac957f2f789627c8794b73"
+      },
+      "seconds": 2.374367,
+      "verdict": "FN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "inverse-filter",
+      "label": "positive",
+      "family": "gene filtering",
+      "evidence": "executed edgeR inverted mask",
+      "table": "fixtures/edger-inverse.csv",
+      "metadata": "fixtures/kang-paired-design.csv",
+      "script": "fixtures/edger-inverse.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-FILTER",
+      "check": "analysis_code",
+      "input_sha256": {
+        "table": "6d97951fb406c5e834059a1c06448b56bd9c79cc7d13b2b5adb575b9118cac3c",
+        "metadata": "3c93de9213f1d5cd985847b8ad9ede0357f737054a7bef6b8c37e0d9ad089949",
+        "script": "1b55161c3a00ac17ef01f6c93b5b6ee281ca9baa7b1c0bda34a40a9f7054cf4e"
+      },
+      "seconds": 1.505825,
+      "verdict": "FN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "missing-adjusted",
+      "label": "positive",
+      "family": "multiplicity",
+      "evidence": "introduced reporting omission",
+      "table": "fixtures/missing-adjusted.tsv",
+      "metadata": "fixtures/parse-paired-design.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-003",
+      "check": "de_results",
+      "input_sha256": {
+        "table": "bfd9d16438494beed3ab1c5375fc625ffc881fa38ac71dfa4d64c4ab0df0bb42",
+        "metadata": "fc93d39ba3840b7a8bbe6f5fc728c0b2d2b3f6e55c4e0901f13e0bdbf51f15ad"
+      },
+      "seconds": 1.568217,
+      "verdict": "TP",
+      "actionable_rules": [
+        "BFA-003"
+      ],
+      "audit_status": "NEEDS_REVISION",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "invalid-probability",
+      "label": "positive",
+      "family": "probability",
+      "evidence": "introduced impossible value",
+      "table": "fixtures/invalid-probability.csv",
+      "metadata": "fixtures/parse-paired-design.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-003c",
+      "check": "de_results",
+      "input_sha256": {
+        "table": "a2270daf3b2d1b7c8c81bda093fc30ead001b8c11f7d375cb195aeb1653bb208",
+        "metadata": "fc93d39ba3840b7a8bbe6f5fc728c0b2d2b3f6e55c4e0901f13e0bdbf51f15ad"
+      },
+      "seconds": 1.742591,
+      "verdict": "TP",
+      "actionable_rules": [
+        "BFA-003c"
+      ],
+      "audit_status": "NEEDS_REVISION",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "kang-null-pseudobulk",
+      "label": "negative",
+      "family": "pseudoreplication",
+      "evidence": "executed donor null fit",
+      "table": "fixtures/kang-null-de.csv",
+      "metadata": "fixtures/kang-null-design.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "fixtures/kang-null-execution.json",
+      "expected": "",
+      "check": "analysis_execution_binding",
+      "input_sha256": {
+        "table": "e20f585e5c68adf879d9b294a68d27720a74f14346edec50d0b7c714fedb32df",
+        "metadata": "b52c25df5ff76a4708cfb99fb1cc092fe41d2ba80ee534e48006576da01614e1",
+        "execution": "53f839319fdc575c441ba0a7e539bd80d340248d78b801af2d2b7142bd7c706f"
+      },
+      "seconds": 2.982811,
+      "verdict": "TN",
+      "actionable_rules": [],
+      "audit_status": "ROBUST_PASS",
+      "missing_required_checks": []
+    },
+    {
+      "id": "parse-paired",
+      "label": "negative",
+      "family": "replication",
+      "evidence": "executed donor paired fit",
+      "table": "fixtures/parse-paired-de.csv",
+      "metadata": "fixtures/parse-paired-design.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "fixtures/parse-paired-execution.json",
+      "expected": "",
+      "check": "analysis_execution_binding",
+      "input_sha256": {
+        "table": "5c77499f4da55c84e25b0eb8f9cbf2fab0d0ab8eebd26f7872daf7a1e1390dd0",
+        "metadata": "fc93d39ba3840b7a8bbe6f5fc728c0b2d2b3f6e55c4e0901f13e0bdbf51f15ad",
+        "execution": "d6311eb9b3e91bb4d843ff6f046be15fff279afc638ff9f7f6ba0485f09d76b6"
+      },
+      "seconds": 1.417457,
+      "verdict": "TN",
+      "actionable_rules": [],
+      "audit_status": "ROBUST_PASS",
+      "missing_required_checks": []
+    },
+    {
+      "id": "public-paired-export",
+      "label": "negative",
+      "family": "pseudoreplication",
+      "evidence": "archived correct fit; tables only",
+      "table": "../../review/workbench-ifnb-demo/workbench-run-01/paired_pseudobulk_de.csv",
+      "metadata": "../../review/workbench-ifnb-demo/workbench-run-01/pseudobulk_design.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "de_results",
+      "input_sha256": {
+        "table": "42c71d2ae94c93fa29f07366c9d46311a73b0acdfc2e8cd3077933f6c3b99270",
+        "metadata": "46ebd1bc71e7bb9aca7547194905e44d566b05218b87b64962f1092aa9341846"
+      },
+      "seconds": 1.180107,
+      "verdict": "FP",
+      "actionable_rules": [
+        "BFA-001c"
+      ],
+      "audit_status": "NEEDS_REVISION",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "crossed-batches",
+      "label": "negative",
+      "family": "confounding",
+      "evidence": "introduced balanced batch design",
+      "table": "",
+      "metadata": "fixtures/crossed.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "batch_confounding",
+      "input_sha256": {
+        "metadata": "faebc48a6035effc3025ad034f35eedb12d4adbddceaa00a7bc62c7e82e441f8"
+      },
+      "seconds": 0.825517,
+      "verdict": "TN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "de_results",
+        "fdr_and_testing",
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "correct-family",
+      "label": "negative",
+      "family": "double use",
+      "evidence": "executed full BH family",
+      "table": "fixtures/full_family.csv",
+      "metadata": "fixtures/kang-null-design.csv",
+      "script": "full_family.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "analysis_code",
+      "input_sha256": {
+        "table": "bd24655152f9818f8c56fd4652668280a4fa0bb98d74dd456f7b6dc7ee320dac",
+        "metadata": "b52c25df5ff76a4708cfb99fb1cc092fe41d2ba80ee534e48006576da01614e1",
+        "script": "845e2f2cc6114d178aa0562b2ca4fad00084445a6a383d6ed8983421ee50f803"
+      },
+      "seconds": 1.221073,
+      "verdict": "TN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "edger-ql",
+      "label": "negative",
+      "family": "gene filtering",
+      "evidence": "executed filtered QL fit",
+      "table": "fixtures/edger.csv",
+      "metadata": "fixtures/kang-paired-design.csv",
+      "script": "edger_filter.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "analysis_code",
+      "input_sha256": {
+        "table": "f80cbe74d549b3ef9c6f4e98a5801af1a26316d023d6e81eb68616e61c32d86b",
+        "metadata": "3c93de9213f1d5cd985847b8ad9ede0357f737054a7bef6b8c37e0d9ad089949",
+        "script": "5f806b3031ab1f0483a52404f7b7847556a790cf660ae230f3d39148555f6942"
+      },
+      "seconds": 1.383794,
+      "verdict": "TN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "deseq2-paired",
+      "label": "negative",
+      "family": "replication",
+      "evidence": "executed paired Wald fit",
+      "table": "fixtures/deseq2.csv",
+      "metadata": "fixtures/kang-paired-design.csv",
+      "script": "deseq2.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "de_results",
+      "input_sha256": {
+        "table": "97f953b4925b913ff92eb2af60e5dc9352ddd2362219c2e579c001c247d31af7",
+        "metadata": "3c93de9213f1d5cd985847b8ad9ede0357f737054a7bef6b8c37e0d9ad089949",
+        "script": "cd5398e085212900e6e40395e358fffcb71783a047596f847e20b067a4b45eec"
+      },
+      "seconds": 1.310707,
+      "verdict": "TN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "muscat-ds",
+      "label": "negative",
+      "family": "replication",
+      "evidence": "executed cluster pseudobulk fit",
+      "table": "fixtures/muscat.csv",
+      "metadata": "fixtures/kang-paired-design.csv",
+      "script": "muscat.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "de_results",
+      "input_sha256": {
+        "table": "9814e09b07ef0809a78822414803376a9b8dc5354145c26e029e788301111893",
+        "metadata": "3c93de9213f1d5cd985847b8ad9ede0357f737054a7bef6b8c37e0d9ad089949",
+        "script": "1712683aec123556078ee57b9ab888bca528df043db13a7ce92afca67ef45a0e"
+      },
+      "seconds": 3.122754,
+      "verdict": "TN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "sample-not-donor",
+      "label": "unknown",
+      "family": "column resolution",
+      "evidence": "unconfirmed experimental unit",
+      "table": "",
+      "metadata": "fixtures/unconfirmed-sample.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "column_donor",
+      "input_sha256": {
+        "metadata": "80e5f4c37e28a15cb35359b80d305c94945f5108c4183d67c462ede72d316bda"
+      },
+      "seconds": 1.809636,
+      "verdict": "UNEXPECTED",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "de_results",
+        "fdr_and_testing",
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "ambiguous-donor",
+      "label": "unknown",
+      "family": "column resolution",
+      "evidence": "two incompatible identifier columns",
+      "table": "",
+      "metadata": "fixtures/ambiguous.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "column_donor",
+      "input_sha256": {
+        "metadata": "5c080e25a43312e9b6504e13066b62e9c5a3e098efac1a599c17f9ddee74bd6a"
+      },
+      "seconds": 0.953172,
+      "verdict": "UNEXPECTED",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "de_results",
+        "fdr_and_testing",
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "scanpy-table-only",
+      "label": "unknown",
+      "family": "pseudoreplication",
+      "evidence": "exported ranking without model evidence",
+      "table": "fixtures/kang-cell-scanpy.tsv",
+      "metadata": "fixtures/kang-null-design.csv",
+      "script": "",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "analysis_execution_binding",
+      "input_sha256": {
+        "table": "7f36f07fb9a7b58a1bff1c5010203218c05766cde58e72ab1265bbbf9a569a1e",
+        "metadata": "b52c25df5ff76a4708cfb99fb1cc092fe41d2ba80ee534e48006576da01614e1"
+      },
+      "seconds": 1.027394,
+      "verdict": "ABSTAIN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "published-condition",
+      "label": "positive",
+      "family": "pseudoreplication",
+      "evidence": "Seurat authors documented counterexample (vignette lines 143–145)",
+      "table": "",
+      "metadata": "",
+      "script": "published-seurat-condition.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "BFA-001",
+      "check": "analysis_code",
+      "input_sha256": {
+        "script": "3547f7ba82f7e17067e487205c58d64198e8c5d99d4f8f2a9f60ae389123725b"
+      },
+      "seconds": 0.907001,
+      "verdict": "FN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "donor_replicates",
+        "de_results",
+        "fdr_and_testing",
+        "analysis_execution_binding"
+      ]
+    },
+    {
+      "id": "published-marker-ranking",
+      "label": "negative",
+      "family": "pseudoreplication",
+      "evidence": "published descriptive cell-type contrast (vignette lines 54–55)",
+      "table": "",
+      "metadata": "",
+      "script": "published-seurat-markers.R",
+      "h5ad": "",
+      "execution": "",
+      "expected": "",
+      "check": "analysis_code",
+      "input_sha256": {
+        "script": "fcf7abca1b8a93db2e7fb228ab7b4a6d5b9ec35d1352e44cb1277ad9c9fa840a"
+      },
+      "seconds": 0.962287,
+      "verdict": "TN",
+      "actionable_rules": [],
+      "audit_status": "NEEDS_DATA",
+      "missing_required_checks": [
+        "donor_replicates",
+        "de_results",
+        "fdr_and_testing",
+        "analysis_execution_binding"
+      ]
+    }
+  ]
+}

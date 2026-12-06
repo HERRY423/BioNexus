@@ -1,22 +1,18 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bionexus-reliability",
-  "version": "1.0.0-rc.9",
-  "description": "Scientific Reliability Layer for AI-Assisted Biology. Know what your evidence actually warrants: pre-submission shadow review of multi-donor single-cell differential expression, evidence gap location, and human scientific review support.",
+  "version": "1.0.0",
+  "description": "Pre-submission audit of multi-donor single-cell differential expression results for pseudoreplication, missing evidence and unsupported claims.",
   "author": {
     "name": "BioNexus Team"
   },
   "license": "Apache-2.0",
   "keywords": [
-    "bionexus",
-    "scientific-reliability",
-    "warrant-engine",
-    "bioinformatics",
     "single-cell",
     "differential-expression",
+    "pseudoreplication",
     "pseudobulk",
-    "reproducibility",
-    "mcp"
+    "scientific-audit"
   ],
   "skills": "./skills/",
   "mcpServers": "./mcp.json"

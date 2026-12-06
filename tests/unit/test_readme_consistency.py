@@ -1,16 +1,4 @@
-"""
-README / docs honesty guards: marketing claims must not exceed the SSOT.
-
-Validates:
-1. Evidence grades advertised in the README skill table never exceed the grades
-   recorded in the canonical `bionexus.registry.yaml` SSOT (no Grade-A
-   marketing for Grade-C heuristic skills), and every canonical/heuristic
-   skill is represented in the table.
-2. Any Python version marked "Primary Active" in `docs/compatibility-matrix.md`
-   must actually appear in the CI test matrix (`.github/workflows/ci.yml`).
-3. README must not cite unverifiable static score badges (e.g. a hardcoded CRI
-   percentage that no CI job produces).
-"""
+"""Check the public onboarding path, skill inventory grades and published CI claims."""
 
 import re
 import sys
@@ -27,58 +15,25 @@ _REGISTRY = yaml.safe_load((_REPO_ROOT / "bionexus.registry.yaml").read_text(enc
 _COMPAT = (_REPO_ROOT / "docs" / "compatibility-matrix.md").read_text(encoding="utf-8")
 _CI = yaml.safe_load((_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
 
-# Higher rank = stronger claim. README may claim at most the SSOT rank.
-_GRADE_RANK = {"A": 3, "B": 2, "C": 1, "refuse": 1}
 
-
-def _registry_skill_grades():
-    """name -> registry grade for canonical + heuristic skills (SSOT).
-
-    Grade 'outline' entries (start, scientific-problem-selection, ...) are
-    session/orientation skills rather than analytical claims and are exempt
-    from the README completeness requirement.
-    """
-    skills = _REGISTRY.get("skills", {})
-    graded = {}
-    for section in ("canonical", "heuristics"):
-        for entry in skills.get(section, []) or []:
-            grade = str(entry.get("grade", "")).strip()
-            if grade and grade != "outline":
-                graded[entry["name"]] = grade
-    return graded
-
-
-def _readme_skill_rows():
-    """[(skill_name, [claimed grade letters])] parsed from the README skill table."""
-    pattern = re.compile(
-        r"^\|\s*\[`([a-z0-9-]+)`\]\([^)]*\)\s*\|[^|]+\|\s*\*\*Grade\s+([A-C](?:\s*/\s*[A-C])*)\*\*",
-        re.MULTILINE,
-    )
-    return [(m.group(1), [g.strip() for g in m.group(2).split("/")]) for m in pattern.finditer(_README)]
-
-
-def test_readme_skill_table_matches_registry_ssot():
-    """README grade claims must not overclaim the registry SSOT grades."""
-    registry = _registry_skill_grades()
-    assert registry, "registry SSOT must define canonical + heuristic skills"
-
-    rows = _readme_skill_rows()
-    assert rows, "README skill table must be parseable"
-    readme_names = {name for name, _ in rows}
-    missing = sorted(set(registry) - readme_names)
-    assert not missing, f"Skills missing from README table: {missing}"
-
-    for name, claimed_letters in rows:
-        reg_grade = registry.get(name)
-        assert reg_grade is not None, f"README lists unknown skill '{name}' not in registry SSOT"
-        reg_rank = _GRADE_RANK.get(reg_grade)
-        assert reg_rank is not None, f"Registry grade '{reg_grade}' for '{name}' not rankable"
-        for letter in claimed_letters:
-            claimed_rank = _GRADE_RANK[letter]
-            assert claimed_rank <= reg_rank, (
-                f"README overclaims '{name}': advertises Grade {letter} but registry SSOT says "
-                f"Grade {reg_grade}. Align the README to bionexus.registry.yaml (or fix the SSOT)."
-            )
+def test_homepage_leads_to_a_review_and_skill_grades_live_in_the_inventory():
+    assert "bionexus audit-de --demo --bundle review-demo" in _README
+    assert "review-demo/REVIEW.md" in _README
+    assert "**Grade " not in _README
+    skills = _REPO_ROOT / "skills"
+    catalog = (skills / "README.md").read_text(encoding="utf-8")
+    expected = {
+        entry["name"]: entry["grade"]
+        for section in _REGISTRY["skills"].values()
+        for entry in section
+    }
+    rows = re.findall(r"^\| \[`([a-z0-9-]+)`\]\(([^)]+)\) \| `([^`]+)` \|", catalog, re.MULTILINE)
+    assert rows
+    assert len(rows) == len(expected)
+    assert {name: grade for name, _, grade in rows} == expected
+    for name, target, _ in rows:
+        assert Path(target).parent == Path(name)
+        assert (skills / target).is_file()
 
 
 def test_readme_does_not_cite_unverifiable_static_scores():

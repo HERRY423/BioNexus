@@ -54,10 +54,10 @@ def _audit_metadata(
         findings.append(
             DEFinding(
                 rule_id="BFA-005",
-                severity=FindingSeverity.BLOCKER,
+                severity=FindingSeverity.ADVISORY,
                 category=FindingCategory.DONOR_REPLICATES,
                 title="缺失供体/生物学重复标识 (Missing Biological Replicate Identifiers)",
-                impact_on_conclusion="元数据中未发现供体/样本列，无法区分细胞间变异与供体间真实生物学变异。直接进行组间差异分析构成纯粹伪重复，产出大量假阳性基因。",
+                impact_on_conclusion="当前元数据未确认供体标识，无法核对独立重复数。请从原始研究设计确认样本与供体的对应关系。",
                 step_or_location="sample_metadata / adata.obs",
                 minimal_fix="在 adata.obs 中补充供体标识列（例如 adata.obs['donor_id'] = ...），确保每个细胞可归属至具体生物学个体。",
             )
@@ -66,7 +66,7 @@ def _audit_metadata(
             CheckRecord(
                 check_id="donor_replicates",
                 title="供体/生物学重复设计",
-                status=CheckStatus.ISSUE_FOUND,
+                status=CheckStatus.MISSING_EVIDENCE,
                 summary="元数据中未发现供体/样本列。",
                 required_for_pass=True,
             )
@@ -91,10 +91,20 @@ def _audit_metadata(
         )
         return
 
+    needed = [d_col] + ([c_col] if c_col else [])
+    incomplete = obs_df[needed].isna() | obs_df[needed].astype(str).apply(lambda col: col.str.strip().eq(""))
+    if incomplete.any().any():
+        affected = {str(col): int(n) for col, n in incomplete.sum().items() if n}
+        checks.append(CheckRecord(check_id="incomplete_metadata", title="供体/组别标识缺失",
+            status=CheckStatus.MISSING_EVIDENCE, required_for_pass=True,
+            summary=f"缺失的标识及行数 {affected}。请从原始样本登记表补全。以下仅统计标识完整的行。"))
+        obs_df = obs_df.loc[~incomplete.any(axis=1)]
+        if obs_df.empty:
+            return
     cohort_summary["donor_key"] = d_col
     donors = obs_df[d_col].dropna().astype(str).unique()
     cohort_summary["n_donors"] = len(donors)
-    cohort_summary["donors"] = list(donors)
+    cohort_summary["donors"] = [str(donor) for donor in donors]
 
     if not c_col:
         findings.append(
@@ -103,7 +113,7 @@ def _audit_metadata(
                 severity=FindingSeverity.ADVISORY,
                 category=FindingCategory.CLAIM_BOUNDARY,
                 title="未指定实验对比组别 (Condition Column Undetermined)",
-                impact_on_conclusion="未指定或未能自动推断 condition/disease 列，仅能审计聚类内部各供体的细胞分布特征。",
+                impact_on_conclusion="元数据中未识别到组别列，无法核对两组各有多少独立供体。",
                 minimal_fix="使用参数 --condition-col <列名> 指定实验对照分组（如 Disease vs Healthy）。",
             )
         )

@@ -11,6 +11,21 @@ from pathlib import Path
 from bionexus.integrity import audit_expression_matrix
 
 
+def _confirm_column(role: str, columns: list, candidates: list, selected: str | None) -> str | None:
+    print(f"{role} | columns: {', '.join(map(str, columns))} | candidates: {candidates}", file=sys.stderr)
+    while True:
+        print(f"Column [{selected or 'skip'}], '-' to skip: ", end="", file=sys.stderr, flush=True)
+        answer = sys.stdin.readline()
+        if not answer:
+            raise ValueError("Column confirmation ended before completion. Use explicit --*-col options.")
+        choice = answer.strip()
+        if not choice or choice == "-":
+            return selected if not choice else None
+        if choice in columns:
+            return choice
+        print(f"Unknown column {choice!r}. Choose a name from the list.", file=sys.stderr)
+
+
 def handle_audit_de(args: argparse.Namespace) -> int:
     """Audit multi-donor single-cell differential expression before lab meetings, submission, or sharing."""
     from bionexus.de_audit import audit_differential_expression
@@ -21,7 +36,7 @@ def handle_audit_de(args: argparse.Namespace) -> int:
         p = Path(pos_path)
         if p.suffix.lower() == ".h5ad":
             adata_path = pos_path
-        elif p.suffix.lower() in (".csv", ".tsv", ".txt") and not getattr(args, "de_table", None):
+        elif any(ext.lower() in (".csv", ".tsv", ".txt", ".tab") for ext in p.suffixes) and not getattr(args, "de_table", None):
             args.de_table = pos_path
         elif p.suffix.lower() in (".ipynb", ".py", ".r", ".rmd") and not getattr(args, "script", None):
             args.script = pos_path
@@ -80,6 +95,8 @@ def handle_audit_de(args: argparse.Namespace) -> int:
             selection_history=selection_history,
             selection_expected_head=selection_expected_head,
         )
+        if getattr(args, "confirm_columns", False):
+            audit_kwargs["config"] = {"confirm_metadata": _confirm_column}
         if demo:
             audit_kwargs.update(demo_inputs())
         result = audit_differential_expression(**audit_kwargs)
@@ -220,6 +237,7 @@ def register_audit_de_arguments(subparsers: argparse._SubParsersAction) -> None:
     p_audit_de.add_argument("--alternative-runs", default=None, help="Returned run manifest bound to the alternative plan")
     p_audit_de.add_argument("--selection-history", default=None, help="Scoped analysis choice and result exposure history (JSON)")
     p_audit_de.add_argument("--selection-expected-head", default=None, help="History head retained independently by the caller")
+    p_audit_de.add_argument("--confirm-columns", action="store_true", help="Interactively confirm donor, condition, batch and cell-type mappings")
     p_audit_de.add_argument("--donor-col", dest="donor_col", default=None, help="Column name for biological donors (auto-detected if omitted)")
     p_audit_de.add_argument("--condition-col", dest="condition_col", default=None, help="Column name for experimental conditions (auto-detected if omitted)")
     p_audit_de.add_argument("--cell-type-col", dest="cell_type_col", default=None, help="Column name for cell types/clusters (auto-detected if omitted)")

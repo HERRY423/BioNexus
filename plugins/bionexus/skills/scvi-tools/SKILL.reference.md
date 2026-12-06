@@ -5,6 +5,8 @@ description: Train official scvi-tools models (scVI/scANVI/totalVI/PeakVI/MultiV
 
 # scvi-tools Deep Learning Skill
 
+This optional pack includes the upstream model guides. BioNexus adds a local backend smoke check. [Anthropic Bio-Research source](https://github.com/anthropics/knowledge-work-plugins/tree/93a4bd1e3f6d2fcdb8a826e036fe4a2c2fa006c6/bio-research/skills/scvi-tools) · [Apache 2.0 license](LICENSE.txt)
+
 Train official scvi-tools models. Use **after** the scRNA gold chain (or on raw counts). Do not log-normalize before `setup_anndata`.
 
 Pins and pitfalls live in `bionexus.versions` (`scvi-tools` 1.1+, train on counts only).

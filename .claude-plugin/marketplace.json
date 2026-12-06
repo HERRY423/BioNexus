@@ -1,14 +1,14 @@
 {
   "name": "bionexus-marketplace",
-  "description": "BioNexus scientific reliability workflows for AI-assisted biology.",
+  "description": "Pre-submission audit of multi-donor single-cell differential expression results for pseudoreplication, missing evidence and unsupported claims.",
   "owner": {
     "name": "BioNexus Team"
   },
   "plugins": [
     {
       "name": "bionexus-reliability",
-      "description": "Scientific Reliability Layer for AI-Assisted Biology. Know what your evidence actually warrants: pre-submission shadow review of multi-donor single-cell differential expression, evidence gap location, and human scientific review support.",
-      "version": "1.0.0-rc.9",
+      "description": "Pre-submission audit of multi-donor single-cell differential expression results for pseudoreplication, missing evidence and unsupported claims.",
+      "version": "1.0.0",
       "source": "./",
       "category": "Science"
     }

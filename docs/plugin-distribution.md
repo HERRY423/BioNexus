@@ -1,11 +1,14 @@
 # BioNexus plugin distribution guide
 
-Updated 2026-08-31 against the current OpenAI and Anthropic documentation.
+Use the base Python package for the [first DE review](quickstart-shadow-audit.md). A host plugin is optional.
 
 ## Distribution status
 
-BioNexus can be distributed today through two repository marketplaces and can
-be submitted to both vendors' official public review flows.
+Claude and Codex call a repository installation manifest `marketplace.json`. Each manifest lists a single plugin, `bionexus-reliability`. The identifier `bionexus-marketplace` is retained for existing install commands.
+
+Clients that read the former root `marketplace.json` directly should use `.agents/plugins/marketplace.json`. Its local source path is resolved from the repository root. Codex also has its compatibility copy at `.codex/marketplace.json`. Claude uses its own manifest format. The [skills inventory](../skills/README.md) lists the default audit skills, the optional guides and their sources.
+
+The Python package index displays metadata from a published distribution. For example, the older public rc4 lists broad biology keywords. Build the wheel for the next release and inspect its `METADATA` for the DE audit summary and keywords before publishing. Changes in a checkout take effect on PyPI with a new package publication. [Published rc4 metadata](https://pypi.org/pypi/bionexus-reliability/1.0.0rc4/json)
 
 | Channel | Artifact | Current path |
 |---|---|---|
@@ -60,7 +63,7 @@ codex plugin marketplace add HERRY423/BioNexus --ref main
 ```
 
 Restart the ChatGPT desktop app, open the Plugins Directory, choose
-**BioNexus Marketplace**, and install **BioNexus**. The Codex marketplace CLI
+the **BioNexus** source, and install **BioNexus**. The Codex marketplace CLI
 adds and tracks the source; installation and local testing occur in the
 desktop plugin UI.
 
@@ -84,9 +87,9 @@ claude plugin validate .
 ### First prompt
 
 ```text
-Use BioNexus to audit this analysis. Identify the experimental unit, test the
-assumptions and provenance, separate technical results from biological claims,
-state the maximum warranted claim, and abstain on every unsupported field.
+Review this single-cell DE table and sample sheet against my manuscript claim.
+Check whether the supplied notebook treated cells from the same donor as
+independent replicates. Show where to look and what I should verify.
 ```
 
 Plugin installation alone does not require installation of the full scientific

@@ -3,7 +3,7 @@ name: single-cell-de-audit
 display_name: "Pre-submission Single-Cell DE Shadow Review"
 description: Review completed multi-donor single-cell differential expression before submission. Accept existing DE tables, sample sheets, AnnData, scripts and claims; produce located findings, evidence gaps, repairs and human review. Record pilot observations without claiming validated benefit.
 tier: core
-grade: gold-wrapper
+grade: B
 status: canonical
 backend: "bionexus.de_audit"
 ---
@@ -28,7 +28,7 @@ For a teaching example with no user data:
 bionexus audit-de --demo --bundle review-demo
 ```
 
-The synthetic example deliberately lacks evidence; exit code 1 is expected. It cannot count toward pilot benefit. If the installed CLI lacks these options, report the version mismatch rather than claiming a source-tree feature ran in the installed plugin.
+The synthetic notebook tests conditions at cell level and the results table omits adjusted P values. Open `REVIEW.md` to locate the call. Exit code 1 is expected. The pilot summary excludes this example. If the installed CLI lacks these options, report the version mismatch.
 
 ## Deliver the review
 

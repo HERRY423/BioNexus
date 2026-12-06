@@ -6,21 +6,17 @@
 package:
   name: "bionexus-reliability"
   display_name: "BioNexus"
-  version: "1.0.0-rc.9"
-  description: "Scientific Reliability Layer for AI-Assisted Biology. Know what your evidence actually warrants: pre-submission shadow review of multi-donor single-cell differential expression, evidence gap location, and human scientific review support."
+  version: "1.0.0"
+  description: "Pre-submission audit of multi-donor single-cell differential expression results for pseudoreplication, missing evidence and unsupported claims."
   author:
     name: "BioNexus Team"
   license: "Apache-2.0"
   keywords:
-    - "bionexus"
-    - "scientific-reliability"
-    - "warrant-engine"
-    - "bioinformatics"
     - "single-cell"
     - "differential-expression"
+    - "pseudoreplication"
     - "pseudobulk"
-    - "reproducibility"
-    - "mcp"
+    - "scientific-audit"
 
 mcp_servers:
   local:
@@ -156,7 +152,7 @@ clients:
   agent_plugins:
     plugin_manifest: "plugin.json"
     mcp_manifest: "mcp.json"
-    marketplace_manifest: "marketplace.json"
+    marketplace_manifest: ".agents/plugins/marketplace.json"
   claude:
     plugin_manifest: ".claude-plugin/plugin.json"
     mcp_manifest: ".mcp.json"
@@ -167,6 +163,11 @@ clients:
 
 skills:
   canonical:
+    - name: "single-cell-de-audit"
+      tier: "core"
+      grade: "B"
+      backend: "bionexus.de_audit"
+      description: "Review completed DE results, donor metadata and manuscript claims"
     - name: "single-cell-rna-qc"
       tier: "core"
       grade: "A"
@@ -206,7 +207,7 @@ skills:
       tier: "outline"
       grade: "outline"
       backend: "none"
-      description: "Session orientation, capability survey, and doctor preflight"
+      description: "Start a review of completed multi-donor single-cell DE results"
     - name: "scientific-problem-selection"
       tier: "outline"
       grade: "outline"

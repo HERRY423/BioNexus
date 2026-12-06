@@ -1,0 +1,24 @@
+id	label	family	evidence	table	metadata	script	h5ad	execution	expected	check
+kang-wilcoxon	positive	pseudoreplication	executed null split				fixtures/kang-cell-wilcoxon.h5ad		BFA-001	de_results
+seurat-wilcoxon	positive	pseudoreplication	executed null split	fixtures/seurat-markers.csv	fixtures/seurat-meta.csv	seurat.R			BFA-001	analysis_code
+confounded	positive	confounding	introduced batch design		fixtures/confounded.csv				BFA-004	batch_confounding
+one-paired-donor	positive	replication	real cohort subset		fixtures/small-1.csv				BFA-001	donor_replicates
+two-paired-donors	positive	replication	real cohort subset		fixtures/small-2.csv				BFA-001b	donor_replicates
+selected-family	positive	double use	executed BH on selected genes	fixtures/double_use.csv	fixtures/kang-null-design.csv	double_use.R			BFA-FAMILY	analysis_code
+unused-filter	positive	gene filtering	executed edgeR ignoring mask	fixtures/edger-unused.csv	fixtures/kang-paired-design.csv	fixtures/edger-unused.R			BFA-FILTER	analysis_code
+inverse-filter	positive	gene filtering	executed edgeR inverted mask	fixtures/edger-inverse.csv	fixtures/kang-paired-design.csv	fixtures/edger-inverse.R			BFA-FILTER	analysis_code
+missing-adjusted	positive	multiplicity	introduced reporting omission	fixtures/missing-adjusted.tsv	fixtures/parse-paired-design.csv				BFA-003	de_results
+invalid-probability	positive	probability	introduced impossible value	fixtures/invalid-probability.csv	fixtures/parse-paired-design.csv				BFA-003c	de_results
+kang-null-pseudobulk	negative	pseudoreplication	executed donor null fit	fixtures/kang-null-de.csv	fixtures/kang-null-design.csv			fixtures/kang-null-execution.json		analysis_execution_binding
+parse-paired	negative	replication	executed donor paired fit	fixtures/parse-paired-de.csv	fixtures/parse-paired-design.csv			fixtures/parse-paired-execution.json		analysis_execution_binding
+public-paired-export	negative	pseudoreplication	archived correct fit; tables only	../../review/workbench-ifnb-demo/workbench-run-01/paired_pseudobulk_de.csv	../../review/workbench-ifnb-demo/workbench-run-01/pseudobulk_design.csv					de_results
+crossed-batches	negative	confounding	introduced balanced batch design		fixtures/crossed.csv					batch_confounding
+correct-family	negative	double use	executed full BH family	fixtures/full_family.csv	fixtures/kang-null-design.csv	full_family.R				analysis_code
+edger-ql	negative	gene filtering	executed filtered QL fit	fixtures/edger.csv	fixtures/kang-paired-design.csv	edger_filter.R				analysis_code
+deseq2-paired	negative	replication	executed paired Wald fit	fixtures/deseq2.csv	fixtures/kang-paired-design.csv	deseq2.R				de_results
+muscat-ds	negative	replication	executed cluster pseudobulk fit	fixtures/muscat.csv	fixtures/kang-paired-design.csv	muscat.R				de_results
+sample-not-donor	unknown	column resolution	unconfirmed experimental unit		fixtures/unconfirmed-sample.csv					column_donor
+ambiguous-donor	unknown	column resolution	two incompatible identifier columns		fixtures/ambiguous.csv					column_donor
+scanpy-table-only	unknown	pseudoreplication	exported ranking without model evidence	fixtures/kang-cell-scanpy.tsv	fixtures/kang-null-design.csv					analysis_execution_binding
+published-condition	positive	pseudoreplication	Seurat authors documented counterexample (vignette lines 143–145)			published-seurat-condition.R			BFA-001	analysis_code
+published-marker-ranking	negative	pseudoreplication	published descriptive cell-type contrast (vignette lines 54–55)			published-seurat-markers.R				analysis_code

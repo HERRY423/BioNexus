@@ -1,0 +1,24 @@
+{
+  "method": "PyDESeq2",
+  "statistical_unit": "donor",
+  "aggregation": "donor_pseudobulk",
+  "design": "~ condition",
+  "design_matrix_columns": [
+    "Intercept",
+    "condition[T.B]"
+  ],
+  "fit_status": "COMPLETE",
+  "result_sha256": "e20f585e5c68adf879d9b294a68d27720a74f14346edec50d0b7c714fedb32df",
+  "sample_metadata_sha256": "b52c25df5ff76a4708cfb99fb1cc092fe41d2ba80ee534e48006576da01614e1",
+  "n_donors": 8,
+  "donor_ids": [
+    "101",
+    "1015",
+    "1016",
+    "1039",
+    "107",
+    "1244",
+    "1256",
+    "1488"
+  ]
+}

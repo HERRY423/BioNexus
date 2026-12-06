@@ -46,6 +46,7 @@ def test_frozen_legacy_bytes_read_only_and_limited():
         assert hashlib.sha256(before[name]).hexdigest() == digest
     result = verify_de_bundle(LEGACY)
     assert result["status"] == "LEGACY_LIMITED"
+    assert result["audit_status"] == "NEEDS_REVISION"
     assert result["checked_artifacts"] == ["audit.json"]
     assert result["scientific_authorization"] == "NONE"
     assert before == {p.name: p.read_bytes() for p in LEGACY.iterdir()}
@@ -60,7 +61,7 @@ def test_new_writer_and_old_reader_contract(bundle):
     assert hashlib.sha256((bundle / "audit.json").read_bytes()).hexdigest() == manifest["audit_sha256"]
     result = verify_de_bundle(bundle)
     assert result["status"] == "CONSISTENT"
-    assert result["audit_status"] == "NEEDS_REVISION"
+    assert result["audit_status"] == read(bundle / "audit.json")["overall_status"] == "BLOCKER_DETECTED"
     assert result["scientific_authorization"] == "NONE"
     assert result["analysis_execution_verification"] == "NOT_PERFORMED"
     assert result["producer_authentication"] == "NOT_ESTABLISHED"

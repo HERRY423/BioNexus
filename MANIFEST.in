@@ -1,3 +1,5 @@
 recursive-include src/bionexus/data *.json
+include src/bionexus/data/demo_condition_de.ipynb
+include src/bionexus/data/de_refit_seurat.R
 recursive-include spec *.md *.yaml
 recursive-include calibration/spatial-empirical-gold-standard *.json *.md

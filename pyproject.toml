@@ -4,22 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bionexus-reliability"
-version = "1.0.0-rc.9"
-description = "Scientific Reliability Layer for AI-Assisted Biology. Know what your evidence actually warrants: pre-submission shadow review of multi-donor single-cell differential expression, evidence gap location, and human scientific review support."
+version = "1.0.0"
+description = "Pre-submission audit of multi-donor single-cell differential expression results for pseudoreplication, missing evidence and unsupported claims."
 authors = [{ name = "BioNexus Team" }]
 license = { text = "Apache-2.0" }
 readme = "README.md"
 requires-python = ">=3.10"
 keywords = [
-    "bionexus",
-    "scientific-reliability",
-    "warrant-engine",
-    "bioinformatics",
     "single-cell",
     "differential-expression",
+    "pseudoreplication",
     "pseudobulk",
-    "reproducibility",
-    "mcp",
+    "scientific-audit",
 ]
 dependencies = [
     "numpy>=1.23.0",
@@ -32,6 +28,10 @@ dependencies = [
     "scikit-learn>=1.2.0",
     "cryptography>=41.0.0,<50.0.0"
 ]
+
+[project.urls]
+Repository = "https://github.com/HERRY423/BioNexus"
+Documentation = "https://github.com/HERRY423/BioNexus/blob/main/docs/quickstart-shadow-audit.md"
 
 [project.optional-dependencies]
 # Full-package convenience extra. The external-review handoff deliberately
@@ -117,7 +117,7 @@ bionexus-mcp = "bionexus.mcp_server:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-bionexus = ["data/*.json"]
+bionexus = ["data/*.json", "data/demo_condition_de.ipynb", "data/de_refit_seurat.R"]
 
 [tool.setuptools.package-dir]
 "" = "src"

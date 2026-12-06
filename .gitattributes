@@ -35,3 +35,8 @@ review/de-alternatives-2026-10-01/synthetic-executed/** -text
 # Synthetic choice-history fixtures bind exact artifact and history bytes.
 review/de-selection-2026-10-01/synthetic-examples/** -text
 review/de-selection-2026-10-01/synthetic-cli-review/** -text
+
+# BNS-014 scores and receipts bind the exact on-disk export bytes.
+evals/audit_de/fixtures/** -text
+review/workbench-ifnb-demo/workbench-run-01/paired_pseudobulk_de.csv -text
+review/workbench-ifnb-demo/workbench-run-01/pseudobulk_design.csv -text

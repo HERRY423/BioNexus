@@ -32,7 +32,7 @@ from bionexus.versions import PLUGIN_VERSION, VERSION
 def test_bionexus_module_version_matches_ssot():
     """bionexus.__version__ and versions.VERSION MUST match SSOT."""
     assert bionexus.__version__ == VERSION
-    assert VERSION == "1.0.0-rc.9"
+    assert VERSION == "1.0.0"
     assert PLUGIN_VERSION == VERSION
 
 
@@ -59,7 +59,6 @@ def test_platform_manifests_version_matches_ssot():
     """All platform plugin.json and marketplace.json manifests MUST match versions.VERSION."""
     manifest_paths = [
         "plugin.json",
-        "marketplace.json",
         ".claude-plugin/plugin.json",
         ".claude-plugin/marketplace.json",
         ".codex-plugin/plugin.json",

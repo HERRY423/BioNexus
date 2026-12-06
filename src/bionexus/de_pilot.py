@@ -57,12 +57,13 @@ def snapshot_inputs(paths: dict[str, Any]) -> dict[str, Any]:
 def demo_inputs() -> dict[str, Any]:
     import pandas as pd
 
-    # Explicitly synthetic: deliberately omit adjusted p-values and execution evidence.
+    # The notebook is inspected as text. There is no run receipt or adjusted p-value.
     return {
+        "code_path": Path(__file__).with_name("data") / "demo_condition_de.ipynb",
         "de_table": pd.DataFrame({"gene": ["DEMO_GENE_1", "DEMO_GENE_2"], "pvalue": [0.01, 0.03]}),
         "sample_metadata": pd.DataFrame({"donor": [f"DEMO_D{i}" for i in range(1, 7)],
                                          "condition": ["control"] * 3 + ["treated"] * 3}),
-        "claim_text": "These genes are significantly differentially expressed after FDR correction.",
+        "claim_text": "These genes differ between conditions across donors after FDR correction.",
     }
 
 
@@ -72,12 +73,10 @@ def _finding_ids(audit: dict[str, Any]) -> list[str]:
 
 def render_review(audit: dict[str, Any], case_id: str, synthetic: bool, claim: str | None = None) -> str:
     from bionexus.evidence_contract import contract_text, evidence_contract
-    lines = [f"# 投稿前 DE 影子审阅 · {case_id}", "",
-             "目标：定位可能影响声明的问题，供研究者复核；本报告不批准分析或投稿。",
-             f"审计状态：`{audit['overall_status']}`。净收益：**尚未评估**。"]
-    lines += ["", contract_text(audit.get("evidence_contract", evidence_contract()))]
+    lines = [f"# 投稿前单细胞差异表达审阅 · {case_id}", "",
+             f"审计状态为 `{audit['overall_status']}`。以下发现供研究者对照原分析复核。"]
     if synthetic:
-        lines += ["", "**合成教学示例：不是真实研究，不能计入实验室收益。**"]
+        lines += ["", "**合成教学示例。试点汇总会自动排除本例。**"]
     baseline_claims = audit.get("claim_conditions") or (audit.get("alternative_analysis") or {}).get("baseline_condition_review") or {}
     contract_statements = [item["canonical_statement"] for item in baseline_claims.get("claims", [])]
     display_claim = claim or "；".join(contract_statements) or "未提供；当前仅审阅产物与证据缺口。"
@@ -89,10 +88,18 @@ def render_review(audit: dict[str, Any], case_id: str, synthetic: bool, claim: s
     for fid, finding in findings[:3]:
         lines += [f"### {fid} · {finding['title']}", "",
                   f"影响：{finding['impact_on_conclusion']}", "",
-                  f"定位：{finding.get('sample_or_donor') or finding.get('step_or_location') or '未定位到具体对象；需要复核'}",
-                  "", "最小下一步：", ""]
+                  f"定位：{finding.get('sample_or_donor') or finding.get('step_or_location') or '需人工定位'}", ""]
+        excerpt = (finding.get("evidence_data") or {}).get("code")
+        if isinstance(excerpt, str) and excerpt:
+            lines.extend(f"    {line}" for line in excerpt.splitlines())
+            lines.append("")
+        lines += ["可以怎样复核或修正", ""]
         fix = finding["minimal_fix"]
         lines += ["```text", fix, "```", ""] if "\n" in fix else [fix, ""]
+        advice = finding.get("guidance")
+        if advice:
+            lines += [advice["action"], "", "```" + advice.get("language", "bash"), advice["command"], "```", "",
+                      "**Methods**", "", advice["methods"], "", "**Limitations**", "", advice["limitations"], ""]
     if not findings:
         lines += ["未产生具体发现；这不代表缺失证据已被核查。", ""]
     if len(findings) > 3:
@@ -103,7 +110,7 @@ def render_review(audit: dict[str, Any], case_id: str, synthetic: bool, claim: s
         lines += [f"- {c['title']}：{c['summary']}" for c in missing]
     boundary = audit.get("claim_boundary") or {}
     selection = audit.get("selection_history")
-    if selection:
+    if selection and selection["status"] != "NOT_ASSESSED":
         lines += ["", "## 分析选择历史", "",
                   f"历史判断：{selection['status']}；确认性用途：{selection['confirmatory_use']}。",
                   "数值事实仍按原条件报告。历史缺失不等于无选择偏差；日志一致不证明真实预注册。"]
@@ -124,17 +131,18 @@ def render_review(audit: dict[str, Any], case_id: str, synthetic: bool, claim: s
             lines += [f"  - 可保留：{text}" for text in item.get("supported_statements", [])]
         lines += ["", "逐项前提、来源与修复要求见 [完整审计](audit-full.md)。"]
     lines += ["", "## 当前如何表述", "", boundary.get("allowed_scope", "未评估"), "",
-              boundary.get("prohibited_scope", ""), "",
-              "## 负责人需要复核", ""]
-    for decision in audit.get("pi_decisions", []):
-        lines += [f"- {decision['decision_id']}：{decision['title']} — {decision['context']}"]
-    if not audit.get("pi_decisions"):
-        lines += ["没有额外生成方法权衡项；仍需由研究者确认发现与声明。"]
+              boundary.get("prohibited_scope", "")]
+    if audit.get("pi_decisions"):
+        lines += ["", "## 负责人需要复核", ""]
+        for decision in audit["pi_decisions"]:
+            lines += [f"- {decision['decision_id']}：{decision['title']} — {decision['context']}"]
     lines += ["", "## 完成审阅", "",
-              "打开 [review.json](review.json)，记录人工判定、漏检、审阅时间与是否愿意复用。",
+              "本次审阅的净收益尚未评估。打开 [review.json](review.json)，记录人工判定、漏检、审阅时间与是否愿意复用。",
               "未完成的评审保留 PENDING；独立参考审阅应在看本报告之前完成。",
               "需要修改分析时，在原工作流修复，再生成新的审阅目录。旧报告与未解决问题继续保留。",
-              "", "[完整证据与全部发现](audit-full.md) · [机器结果](audit.json) · [输入指纹](manifest.json)"]
+              "", "[完整证据与全部发现](audit-full.md) · [机器结果](audit.json) · [输入指纹](manifest.json)",
+              "", "## 审阅范围与证据状态", "",
+              contract_text(audit.get("evidence_contract", evidence_contract()))]
     return "\n".join(lines) + "\n"
 
 
