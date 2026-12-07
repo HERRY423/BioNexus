@@ -24,6 +24,20 @@ The separate GSE96583 benchmark refits 16 pseudobulk libraries from eight paired
 
 The stress report records reference overlap, the fitted donor-paired formula and the allowed claim separately. In this eight-donor fit the planning model allows a descriptive conclusion. The donor-count sweep includes a hypothetical 24-donor-per-arm control to exercise the well-powered branch. This control measures a policy decision. [Stress runner](../pseudobulk_stress_test.py)
 
+Two fresh fits on the same Linux machine held the data, design and numerical dependencies fixed. PyDESeq2 0.5.4 reached 50/100 and 0.7.0 reached 49/100. Their top lists shared 99 genes. LY6E, a member of the reference set, left the top 100 and STOM entered. The adjusted P values on either side of rank 100 were distinct in both fits. [Both ranked lists, input hashes, dependency versions and cutoff values](results/kang-paired-backend-sensitivity.json)
+
+To repeat each fit, use the common package versions in the comparison record with the corresponding PyDESeq2 version. Run the following from the repository root in each environment.
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 LOKY_MAX_CPU_COUNT=2 python - <<'PY'
+from evals.pseudobulk_stress_test import load_gse96583_data, test_dim1_public_reference
+
+result = test_dim1_public_reference(*load_gse96583_data())
+print(result["genes_with_published_support"], result["ranked_genes_compared"])
+print(result["ranked_gene_ids"])
+PY
+```
+
 ## Where the examples came from
 
 - **Published counterexample.** The Seurat differential-expression vignette demonstrates a cell-level condition comparison and explicitly explains the false-discovery risk from shared donors. The snippets preserve that call and the separate descriptive cell-type marker contrast. [Authors' condition comparison](https://github.com/satijalab/seurat/blob/680b3bb153f67205324e842231a52c4c4dc63426/vignettes/de_vignette.Rmd#L138-L145) · [Descriptive comparison](https://github.com/satijalab/seurat/blob/680b3bb153f67205324e842231a52c4c4dc63426/vignettes/de_vignette.Rmd#L52-L55)
