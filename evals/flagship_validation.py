@@ -49,8 +49,8 @@ FLAGSHIP_DATASETS: Dict[str, Dict[str, Any]] = {
         "description": (
             "Kang et al. 2018 (Nat Biotechnol 36:508, doi:10.1038/nbt.4042): "
             "8-donor PBMC, IFN-beta stimulated vs control. Donor-aware "
-            "pseudobulk DE is validated against independent published "
-            "knowledge of the type-I IFN response."
+            "pseudobulk DE is compared with a curated published "
+            "reference set for the type-I IFN response."
         ),
         "source": "GEO GSE96583; Kang et al. 2018 doi:10.1038/nbt.4042",
         "acquisition_date": "2026-08-19T00:00:00+00:00",
@@ -341,6 +341,8 @@ def _suite_pseudobulk_external_truth(case, meta: Dict[str, Any]) -> Dict[str, An
     import anndata as ad
     import pandas as pd
 
+    from evals.outcome_checks import published_reference_overlap
+
     script_dir = REPO_ROOT / "skills" / "single-cell-rna-qc" / "scripts"
     if str(script_dir) not in sys.path:
         sys.path.insert(0, str(script_dir))
@@ -380,25 +382,20 @@ def _suite_pseudobulk_external_truth(case, meta: Dict[str, Any]) -> Dict[str, An
 
     min_overlap = float(meta.get("min_truth_overlap", 0.5))
     top_n = int(meta.get("top_n", 100))
-    our_top = set(table.sort_values("padj").head(top_n)["gene"].astype(str))
-    # Membership truth (see dataset notes): published IFN/antiviral-response
-    # genes, ranked by independent published support. The metric is the
-    # fraction of BioNexus top-N DE genes with published support; a random
-    # top-N gene list hits the truth universe at ~its transcriptome fraction
-    # (<5%), so the threshold keeps discriminating power.
-    truth_genes = set(truth.sort_values(truth.columns[-1])["gene"].astype(str))
-    overlap = len(our_top & truth_genes) / max(len(our_top), 1)
-    if overlap < min_overlap:
+    reference_score = published_reference_overlap(table, truth["gene"], top_n)
+    overlap = reference_score["published_support_fraction"]
+    if reference_score["ranking_issue"]:
+        failure_reasons.append(reference_score["ranking_issue"])
+    elif overlap < min_overlap:
         failure_reasons.append(
             f"BioNexus pseudobulk top-{top_n} has published support for {overlap:.2f} "
-            f"< required {min_overlap:.2f} (independent truth set: {meta.get('dataset_id')})."
+            f"< required {min_overlap:.2f} ({reference_score['genes_with_published_support']}/{top_n} in "
+            f"the curated published reference set for {dataset_id})."
         )
 
     observed = {
-        "published_support_fraction": round(overlap, 4),
+        **reference_score,
         "published_support_required": min_overlap,
-        "top_n": top_n,
-        "n_truth_genes": len(truth_genes),
         "n_cells": int(adata.n_obs),
         "n_donors": int(adata.obs["donor"].nunique()),
         "n_pseudobulk_samples": int(counts.shape[0]),

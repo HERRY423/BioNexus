@@ -18,6 +18,12 @@ A positive requires every expected rule at `BLOCKER` or `HIGH_IMPACT`. Any findi
 
 The thresholds fixed before scoring are recall ≥90%, false-positive rate ≤5%, and cold P95 ≤15 seconds. Crashes, parse failures, unassessed labeled cases and incorrect abstentions fail the run. These labels are public and developer-curated. With only nine negatives, zero observed false alerts still gives a two-sided Wilson 95% upper bound of about 30% under an independent-binomial model. Cases share data and code. Linter performance on new laboratories, scripts and disease cohorts needs separate evidence.
 
+### Paired DE fit on the Kang cohort
+
+The separate GSE96583 benchmark refits 16 pseudobulk libraries from eight paired donors and 13,487 cells. It measures how many of the top 100 genes by adjusted P value belong to a 504-gene published IFN-response reference set. Its preset floor is 50/100. A local fit with PyDESeq2 0.5.4, NumPy 2.5.4 and SciPy 1.18.1 reached 50/100. Hosted Ubuntu and Windows runs observed 49/100, below the floor. The individual gene rankings and the reference membership measure a different outcome from the 23 lint verdicts above. [Ubuntu run](https://github.com/HERRY423/BioNexus/actions/runs/47662640771/job/146123598560) · [Windows run](https://github.com/HERRY423/BioNexus/actions/runs/47826163237/job/146653354180) · [Dataset and reference set](../../data/flagship/kang2018_pbmc_ifnb/)
+
+The stress report records reference overlap, the fitted donor-paired formula and the allowed claim separately. In this eight-donor fit the planning model allows a descriptive conclusion. The donor-count sweep includes a hypothetical 24-donor-per-arm control to exercise the well-powered branch. This control measures a policy decision. [Stress runner](../pseudobulk_stress_test.py)
+
 ## Where the examples came from
 
 - **Published counterexample.** The Seurat differential-expression vignette demonstrates a cell-level condition comparison and explicitly explains the false-discovery risk from shared donors. The snippets preserve that call and the separate descriptive cell-type marker contrast. [Authors' condition comparison](https://github.com/satijalab/seurat/blob/680b3bb153f67205324e842231a52c4c4dc63426/vignettes/de_vignette.Rmd#L138-L145) · [Descriptive comparison](https://github.com/satijalab/seurat/blob/680b3bb153f67205324e842231a52c4c4dc63426/vignettes/de_vignette.Rmd#L52-L55)

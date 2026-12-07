@@ -46,7 +46,7 @@ def test_scorer_rejects_a_wheel_that_does_not_match_the_installed_payload(tmp_pa
             archive.writestr(name, content)
             path = tmp_path / name
             path.parent.mkdir(exist_ok=True)
-            path.write_text(content)
+            path.write_bytes(content.encode("utf-8"))
     info = tmp_path / "bionexus_reliability-1.0.dist-info"
     (info / "RECORD").write_text("".join(f"{name},,\n" for name in files))
     installed: Distribution = PathDistribution(info)

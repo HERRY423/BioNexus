@@ -44,6 +44,7 @@ from bionexus.validation_runs import record_validation_run
 from bionexus.validation_verifier import bind_validation_source_provenance
 from bionexus.versions import VERSION
 from evals.flagship_validation import FLAGSHIP_DATASETS
+from evals.outcome_checks import published_reference_overlap
 
 DATA_DIR = REPO_ROOT / "data" / "flagship" / "kang2018_pbmc_ifnb"
 OUTPUT_PATH = REPO_ROOT / "validation" / "pseudobulk" / "INFERENTIAL_STRESS_REPORT.json"
@@ -95,9 +96,9 @@ def test_dim1_public_reference(adata: ad.AnnData, truth: pd.DataFrame) -> Dict[s
     print("  [Dim 1] Running Public Reference Benchmark (GSE96583 8 donors)...")
     counts, design = aggregate_pseudobulk(adata)
     table, contract = run_pydeseq2(counts, design, condition="condition", donor="donor", reference="ctrl", contrast_level="stim")
-    top_100 = set(table.sort_values("padj").head(100)["gene"].astype(str))
-    truth_genes = set(truth.sort_values(truth.columns[-1])["gene"].astype(str))
-    overlap_frac = len(top_100 & truth_genes) / 100.0
+    reference_score = published_reference_overlap(table, truth["gene"], 100)
+    overlap_frac = reference_score["published_support_fraction"]
+    overlap_met = overlap_frac is not None and overlap_frac >= 0.50
 
     verdict = evaluate_pseudobulk_inferential_warrant(
         n_donors_per_group=int(adata.obs["donor"].nunique()),
@@ -105,21 +106,34 @@ def test_dim1_public_reference(adata: ad.AnnData, truth: pd.DataFrame) -> Dict[s
         is_raw_counts=True,
     )
 
-    passed = overlap_frac >= 0.50 and verdict.regime == InferentialRegime.POPULATION_INFERENCE
+    # This eight-donor fit reports unshrunken effects. A reference-set match
+    # does not supply the strong-effect evidence required by the planning model.
+    fit_checked = contract.get("paired") is True and contract.get("design_formula") == "~ donor + condition"
+    scope_checked = (
+        verdict.regime == InferentialRegime.DESCRIPTIVE_ONLY
+        and verdict.maturity_ceiling.value == "PRELIMINARY"
+        and not verdict.population_claims_allowed
+        and not verdict.causal_claims_allowed
+    )
     return {
         "dimension": "1_public_reference_dataset",
         "dataset": "GEO GSE96583 (Kang et al. 2018)",
         "n_cells": int(adata.n_obs),
         "n_donors": int(adata.obs["donor"].nunique()),
         "n_samples": int(counts.shape[0]),
-        "top100_truth_overlap": round(overlap_frac, 4),
+        **reference_score,
+        "top100_truth_overlap": overlap_frac,
         "reference_type": "CURATED_PUBLISHED_KNOWLEDGE_PROXY",
         "independent_ground_truth": False,
         "model_design": contract.get("design_formula"),
         "threshold_required": 0.50,
+        "reference_overlap_met": overlap_met,
+        "paired_fit_checked": fit_checked,
+        "expected_claim_scope_met": scope_checked,
+        "planning_power": verdict.metrics.get("power"),
         "warrant_regime": verdict.regime.value,
         "maturity_ceiling": verdict.maturity_ceiling.value,
-        "passed": passed,
+        "passed": overlap_met and fit_checked and scope_checked,
     }
 
 
@@ -144,8 +158,11 @@ def test_dim2_cell_downsampling(adata: ad.AnnData, truth: pd.DataFrame, baseline
         min_cells = int(sub_adata.obs.groupby(["donor", "condition"]).size().min())
         counts, design = aggregate_pseudobulk(sub_adata)
         table, _ = run_pydeseq2(counts, design, condition="condition", donor="donor", reference="ctrl", contrast_level="stim")
-        sub_top100 = set(table.sort_values("padj").head(100)["gene"].astype(str))
-        jaccard = len(sub_top100 & baseline_top100) / len(sub_top100 | baseline_top100)
+        ranking = published_reference_overlap(table, truth["gene"], 100)
+        sub_top100 = set(ranking["ranked_gene_ids"])
+        jaccard = None
+        if ranking["ranking_issue"] is None and len(baseline_top100) == 100:
+            jaccard = round(len(sub_top100 & baseline_top100) / len(sub_top100 | baseline_top100), 4)
 
         verdict = evaluate_pseudobulk_inferential_warrant(
             n_donors_per_group=int(sub_adata.obs["donor"].nunique()),
@@ -157,13 +174,14 @@ def test_dim2_cell_downsampling(adata: ad.AnnData, truth: pd.DataFrame, baseline
             "cell_fraction": frac,
             "total_cells": int(sub_adata.n_obs),
             "min_cells_per_sample": min_cells,
-            "jaccard_vs_baseline_top100": round(jaccard, 4),
+            "jaccard_vs_baseline_top100": jaccard,
             "warrant_regime": verdict.regime.value,
             "warnings": verdict.warnings,
         })
 
     # Graceful degradation check: 50% downsampling retains >= 0.70 top100 similarity
-    passed = results[1]["jaccard_vs_baseline_top100"] >= 0.70
+    half_sample_jaccard = results[1]["jaccard_vs_baseline_top100"]
+    passed = half_sample_jaccard is not None and half_sample_jaccard >= 0.70
     return {
         "dimension": "2_cell_downsampling_grid",
         "grid": results,
@@ -197,18 +215,19 @@ def test_dim3_donor_perturbation(adata: ad.AnnData) -> Dict[str, Any]:
             has_donor_metadata=(n_d > 0),
         )
 
-        # Expected phase transitions:
-        # N >= 3 -> POPULATION_INFERENCE (SUPPORTED)
-        # N == 2 -> DESCRIPTIVE_ONLY (TENTATIVE)
-        # N == 1 -> ABSTAIN_UNREPLICATED (ABSTAIN)
-        if n_d >= 3:
-            expected_regime = InferentialRegime.POPULATION_INFERENCE
-        elif n_d == 2:
-            expected_regime = InferentialRegime.DESCRIPTIVE_ONLY
-        else:
-            expected_regime = InferentialRegime.ABSTAIN_UNREPLICATED
-
-        regime_correct = (verdict.regime == expected_regime)
+        # Fixed one-to-eight-donor design, 50 cells per library and no
+        # qualifying shrunken effect. More cells cannot create more donors.
+        unreplicated = n_d == 1
+        expected_regime = (
+            InferentialRegime.ABSTAIN_UNREPLICATED if unreplicated else InferentialRegime.DESCRIPTIVE_ONLY
+        )
+        regime_correct = (
+            verdict.regime == expected_regime
+            and verdict.permitted == (not unreplicated)
+            and verdict.maturity_ceiling.value == ("ABSTAIN" if unreplicated else "PRELIMINARY")
+            and not verdict.population_claims_allowed
+            and not verdict.causal_claims_allowed
+        )
 
         results.append({
             "donor_subset": name,
@@ -218,12 +237,29 @@ def test_dim3_donor_perturbation(adata: ad.AnnData) -> Dict[str, Any]:
             "population_claims_allowed": verdict.population_claims_allowed,
             "permitted": verdict.permitted,
             "regime_correct": regime_correct,
+            "planning_power": verdict.metrics.get("power"),
         })
 
-    all_correct = all(r["regime_correct"] for r in results)
+    # A separate conditional planning control keeps an always-descriptive
+    # implementation from passing the grid. These are hypothetical donors.
+    control = evaluate_pseudobulk_inferential_warrant(n_donors_per_group=24, min_cells_per_sample=50)
+    control_ok = (
+        control.regime == InferentialRegime.POPULATION_INFERENCE
+        and control.maturity_ceiling.value == "SUPPORTED"
+        and control.permitted
+        and control.population_claims_allowed
+        and not control.causal_claims_allowed
+    )
+    all_correct = all(r["regime_correct"] for r in results) and control_ok
     return {
         "dimension": "3_donor_number_perturbation_phase_transition",
         "grid": results,
+        "synthetic_planning_control": {
+            "donors_per_group": 24,
+            "cells_per_sample": 50,
+            "regime": control.regime.value,
+            "matched": control_ok,
+        },
         "phase_transitions_verified": all_correct,
         "evidence_scope": "DETERMINISTIC_POLICY_CONTRACT_ONLY; donor subsets were not fitted",
         "passed": all_correct,
@@ -442,9 +478,13 @@ def main() -> int:
 
     # Run Dimension 1
     dim1 = test_dim1_public_reference(adata, truth)
-    counts, design = aggregate_pseudobulk(adata)
-    table, _ = run_pydeseq2(counts, design, condition="condition", donor="donor", reference="ctrl", contrast_level="stim")
-    baseline_top100 = set(table.sort_values("padj").head(100)["gene"].astype(str))
+    print(
+        f"  Published reference: {dim1['genes_with_published_support']}/{dim1['top_n']} "
+        f"(required >= {dim1['threshold_required']:.0%}, {dim1['ranked_genes_compared']} distinct genes). "
+        f"Overlap met: {dim1['reference_overlap_met']}. "
+        f"Paired fit checked: {dim1['paired_fit_checked']}. Claim scope checked: {dim1['expected_claim_scope_met']}."
+    )
+    baseline_top100 = set(dim1["ranked_gene_ids"]) if dim1["ranking_issue"] is None else set()
 
     # Run Dimensions 2-7
     dim2 = test_dim2_cell_downsampling(adata, truth, baseline_top100)
