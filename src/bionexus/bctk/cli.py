@@ -84,8 +84,8 @@ def handle_inspect(args: argparse.Namespace) -> int:
         print(f"Type:             {info['type']}")
         print(f"Root:             {info['root_path']}")
         print(f"Declared Backend: {info['declared_backend'] or 'None'}")
-        print(f"Scripts:          {len(info['scripts'])}")
-        print(f"Artifacts:        {len(info['artifacts'])}")
+        print(f"Scripts:          {len(target.script_paths)}")
+        print(f"Artifacts:        {len(target.artifact_paths)}")
         print("==============================")
     return 0
 

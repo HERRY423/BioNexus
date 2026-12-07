@@ -129,3 +129,19 @@ def test_cli_audit_nonexistent(capsys):
     assert ret == 1
     captured = capsys.readouterr()
     assert "not found" in captured.err
+
+
+def test_installed_commands_and_subcommands_stay_in_the_mypy_check():
+    from configparser import ConfigParser
+    from importlib.metadata import distribution
+
+    config = ConfigParser()
+    config.read(_REPO_ROOT / "mypy.ini")
+    sources = {_REPO_ROOT / item.strip() for item in config["mypy"]["files"].split(",")}
+    assert config["mypy"].getboolean("disallow_untyped_defs")
+    entrypoints = distribution("bionexus-reliability").entry_points.select(group="console_scripts")
+    assert entrypoints
+    required = {_SRC / (entry.module.replace(".", "/") + ".py") for entry in entrypoints}
+    required.update((_SRC / "bionexus/commands").glob("*.py"))
+    for module in required:
+        assert module in sources or any(parent in sources for parent in module.parents), module

@@ -160,7 +160,7 @@ def handle_cluster(args: argparse.Namespace) -> int:
         return 0
 
     elif action == "generate":
-        res = JobResourceConfig(
+        resources = JobResourceConfig(
             job_name=args.job_name,
             cpus=args.cpus,
             memory=args.memory,
@@ -178,7 +178,7 @@ def handle_cluster(args: argparse.Namespace) -> int:
         script_text = generate_job_script(
             scheduler=args.scheduler,
             command=args.job_command,
-            resources=res,
+            resources=resources,
         )
         if args.output:
             dest = Path(args.output)
@@ -240,7 +240,7 @@ def handle_cluster(args: argparse.Namespace) -> int:
         return 0
 
     elif action == "tes-task":
-        res = JobResourceConfig(
+        resources = JobResourceConfig(
             job_name=args.job_name,
             cpus=args.cpus,
             memory=args.memory,
@@ -252,7 +252,7 @@ def handle_cluster(args: argparse.Namespace) -> int:
             name=args.job_name,
             command=cmd_list,
             image=args.image or "quay.io/biocontainers/scanpy:1.10.0",
-            resources=res,
+            resources=resources,
         )
         task_json = task.to_json(indent=2)
         if args.output:
@@ -406,7 +406,7 @@ def handle_scfm(args: argparse.Namespace) -> int:
     if action == "embed":
         adata = ad.read_h5ad(args.input)
         if getattr(args, "proxy", False):
-            res = extract_rank_proxy_embeddings(adata, embedding_dim=args.dim)
+            embedding = extract_rank_proxy_embeddings(adata, embedding_dim=args.dim)
         else:
             family = FoundationModelFamily.GENEFORMER if args.model == "geneformer" else FoundationModelFamily.SCGPT
             cfg = SCFMConfig(
@@ -415,26 +415,26 @@ def handle_scfm(args: argparse.Namespace) -> int:
                 device=args.device,
                 embedding_dim=args.dim,
             )
-            res = extract_scfm_embeddings(adata, config=cfg, allow_proxy_fallback=getattr(args, "allow_proxy", False))
+            embedding = extract_scfm_embeddings(adata, config=cfg, allow_proxy_fallback=getattr(args, "allow_proxy", False))
 
         if getattr(args, "json", False):
-            print(json.dumps(res.to_dict(), indent=2))
-            return 0 if res.success else 1
+            print(json.dumps(embedding.to_dict(), indent=2))
+            return 0 if embedding.success else 1
         print("\n=== BioNexus Single-Cell Foundation Model Embedding ===")
-        print(f"Status:              {res.status}")
-        print(f"Model Family:        {res.model_family.upper()}")
-        print(f"Cells / Genes:       {res.n_cells:,} cells / {res.n_genes:,} genes")
-        print(f"Embedding Dimension: {res.embedding_dim}")
-        print(f"Backend Used:        {res.backend_used}")
-        print(f"Obsm Key:            adata.obsm['{res.obsm_key}']")
-        for note in res.execution_notes:
+        print(f"Status:              {embedding.status}")
+        print(f"Model Family:        {embedding.model_family.upper()}")
+        print(f"Cells / Genes:       {embedding.n_cells:,} cells / {embedding.n_genes:,} genes")
+        print(f"Embedding Dimension: {embedding.embedding_dim}")
+        print(f"Backend Used:        {embedding.backend_used}")
+        print(f"Obsm Key:            adata.obsm['{embedding.obsm_key}']")
+        for note in embedding.execution_notes:
             print(f"  Note: {note}")
-        if not res.success and res.remedy_if_failed:
-            print(f"  Remedy: {res.remedy_if_failed}")
-        if args.output and res.success:
+        if not embedding.success and embedding.remedy_if_failed:
+            print(f"  Remedy: {embedding.remedy_if_failed}")
+        if args.output and embedding.success:
             adata.write_h5ad(args.output)
             print(f"Saved dataset with embeddings to: {args.output}")
-        return 0 if res.success else 1
+        return 0 if embedding.success else 1
 
     elif action == "perturb":
         adata = ad.read_h5ad(args.input)

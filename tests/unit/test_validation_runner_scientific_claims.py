@@ -11,6 +11,7 @@ ad = pytest.importorskip("anndata")
 
 from evals import flagship_validation as flagship
 from evals import pseudobulk_stress_test as stress
+from evals.outcome_checks import published_reference_overlap
 from scripts import run_flagship_validation as report_runner
 
 
@@ -57,6 +58,40 @@ def test_all_stress_fit_dimensions_request_paired_model(paired_data, fit_capture
     stress.test_dim4_effect_size_sensitivity(paired_data)
     stress.test_dim5_permutation_null(paired_data)
     assert len(calls) == 10
+
+
+@pytest.mark.parametrize("supported", [49, 50])
+def test_reference_threshold_and_claim_scope_are_separate(paired_data, fit_capture, supported):
+    truth = pd.DataFrame({"gene": paired_data.var_names[:supported]})
+    result = stress.test_dim1_public_reference(paired_data, truth)
+    assert result["ranked_genes_compared"] == 100
+    assert result["genes_with_published_support"] == supported
+    assert result["top100_truth_overlap"] == supported / 100
+    assert result["paired_fit_checked"] and result["expected_claim_scope_met"]
+    assert result["reference_overlap_met"] is (supported == 50)
+    assert result["passed"] is (supported == 50)
+
+
+@pytest.mark.parametrize(("genes", "padj"), [
+    (["a"], [0.01]), (["a", "a"], [0.01, 0.02]), (["a", "b"], [0.01, np.nan]),
+    (["a", " "], [0.01, 0.02]), (["a", "b"], [0.01, np.inf]),
+])
+def test_incomplete_or_invalid_ranking_cannot_score_as_full_overlap(genes, padj):
+    table = pd.DataFrame({"gene": genes, "padj": padj})
+    result = published_reference_overlap(table, pd.Series(["a", "b"]), 2)
+    assert result["published_support_fraction"] is None
+    assert result["ranking_issue"]
+
+
+def test_donor_grid_withholds_underpowered_population_claims_and_checks_a_powered_control():
+    dataset = SimpleNamespace(obs=pd.DataFrame({"donor": range(8)}))
+    result = stress.test_dim3_donor_perturbation(dataset)
+    assert result["phase_transitions_verified"]
+    assert [row["n_donors"] for row in result["grid"]] == [8, 6, 4, 3, 2, 1]
+    assert [row["regime"] for row in result["grid"]] == ["DESCRIPTIVE_ONLY"] * 5 + ["ABSTAIN_UNREPLICATED"]
+    assert all(row["population_claims_allowed"] is False for row in result["grid"])
+    assert result["synthetic_planning_control"]["regime"] == "POPULATION_INFERENCE"
+    assert result["synthetic_planning_control"]["matched"]
 
 
 def test_permutation_preserves_donor_pairs_and_does_not_claim_fdr(paired_data, fit_capture):

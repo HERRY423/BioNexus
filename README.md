@@ -1,12 +1,12 @@
 # BioNexus
 
-**Scientific reliability layer for AI-assisted biology.**
+**Check multi-donor single-cell differential expression before submitting a paper.**
 
-BioNexus reviews analysis artifacts and the scientific claims made from them. It checks explicit evidence requirements, identifies analytical risks, and makes unsupported inferences and unresolved uncertainty visible to researchers and AI hosts.
+Give `bionexus audit-de` a results table, sample metadata and the sentence you intend to report. It flags treating cells as independent donors, confounded designs and missing multiple-testing evidence. Its report locates the issue, suggests a repair and provides draft Methods and Limitations.
 
-**Start with multi-donor single-cell differential expression (DE):** bring an existing results table, a sample sheet and the sentence you intend to report. Receive located findings, evidence gaps, suggested repairs and a review of the claim's supported scope.
+The public performance measurements cover the DE linter. Of 25 engineering specifications, 15 are active and 10 are in development or draft. Rule calibration is experimental. [Measured results][benchmark] · [Specification status][specs]
 
-[中文快速上手][quickstart] · [Measured results][benchmark] · [Product scope][scope] · [Optional host plugin][plugin]
+[中文快速上手][quickstart] · [Product scope][scope] · [Optional host plugin][plugin] · [![CI status](https://github.com/HERRY423/BioNexus/actions/workflows/ci.yml/badge.svg)](https://github.com/HERRY423/BioNexus/actions/workflows/ci.yml)
 
 ## Try a review
 
@@ -42,7 +42,7 @@ Supply the analysis script or notebook when available; omit `--script` otherwise
 | DESeq2 / PyDESeq2 | Native result tables and sample metadata; provide fitting records for model checks |
 | edgeR / muscat | Result tables for the intended contrast and cell population, with sample metadata |
 
-CSV, TSV and gzip-compressed tables are accepted. Add `--confirm-columns` for interactive confirmation, or specify fields such as `--donor-col patient_id --condition-col condition`. A sample identifier should only be used as a donor identifier after checking what it represents. AnnData input requires the optional `anndata` package.
+CSV, TSV and gzip-compressed tables are accepted. Add `--confirm-columns` for interactive confirmation, or specify fields such as `--donor-col patient_id --condition-col condition`. Confirm the biological unit before assigning `replicate_id`, `sample_id` or `orig.ident` to the donor role. Technical replicates from the same donor count once. AnnData input requires the optional `anndata` package.
 
 Add `--execution execution.json` when a compatible execution record is available. A results table alone cannot establish the statistical unit or the model that produced it. See the [input and review guide][quickstart] and [execution-record compatibility][execution-records].
 
@@ -128,7 +128,7 @@ flowchart TD
 | Broader claim and capability modules | Claim–evidence ledgers, routing, optional analysis backends and domain assessments | Separate development or experimental interfaces, outside the DE Core support proposal |
 | Host integration | Skills and MCP interfaces for researcher and AI-host workflows | The host chooses tools, executes work and decides how to act on results |
 
-The DE review does not require every broader module as a processing stage. Planner, memory, orchestration and compute remain responsibilities of the host or laboratory. See [module responsibilities and product boundaries][scope], the [reliability kernel][kernel] and the [specification index][specs].
+The spatial inference prototype checks replication across donors and sections. Independent validation of spatial findings is pending. Planner, memory, orchestration and compute remain responsibilities of the host or laboratory. See [module responsibilities and product boundaries][scope], the [reliability kernel][kernel] and the [specification index][specs].
 
 ### Development extensions
 
@@ -158,17 +158,17 @@ The [benchmark documentation][benchmark] provides inputs, per-case outcomes, the
 
 **Interpret these results within the benchmark's scope.** The cases share some data and code, and the scorer does not pass a natural-language `--claim`; these numbers do not measure general scientific-claim accuracy. Zero actionable alerts on nine correct cases does not establish a low external error rate. A correct export can still need additional execution evidence, so alert counts alone do not measure review burden.
 
-Generalization to new laboratories, independently adjudicated scientific validity and net review benefit remain to be established. The [laboratory pilot guide][pilot] records missed findings, false alerts, human decisions and time costs, including unsuccessful reviews.
+The non-author benchmark track currently has **zero eligible cases**. Its recall and false-positive rate are unmeasured. Both tracks report results by failure family. Independent scientific validity and net review benefit remain open. [External case intake and scoring][external-cases] The [laboratory pilot guide][pilot] records missed findings, false alerts, human decisions and time costs, including unsuccessful reviews.
 
 ### Release and trust status
 
 The [Core support scope][core-support] is frozen; **GA support is not activated**. Consult the [activation record][activation], [release criteria][release-criteria] and [maintenance policy][maintenance] for current commitments. A package version or an internal capability tier does not establish independent scientific validation.
 
-Earlier independent-review, second-host and study-validation claims were withdrawn. Original material and corrections are preserved in the [trust-chain correction record][corrections]. These historical claims should not be used as evidence for the current product.
+BioNexus withdrew generated reviewer approvals, simulated second-host agreement and unsupported validation claims for `BN-PB-IV-006`, `BN-ANN-IV-004` and `BN-SP-IV-002`. The correction record preserves the original artifacts and identifies the evidence available for each study. [Trust-chain correction record][corrections]
 
 ## Use with an AI host
 
-BioNexus provides repository plugin manifests for Claude and Codex. The default skill surface focuses on the audit and its supporting workflows; broader reference packs have separate scope and status. See the [installation and migration guide][plugin] and [skills inventory][skills].
+BioNexus provides repository plugin manifests for Claude and Codex. BioNexus maintains the DE audit engine and its default audit skill. Five optional reference packs include Apache-2.0 material also distributed in Anthropic’s Bio-Research plugin. The inventory lists upstream sources, licenses and BioNexus additions for each pack. [Installation and migration guide][plugin] · [Skills inventory][skills]
 
 The MCP warrant preflight evaluates supplied declarations. It is separate from a full DE artifact review. An integration should invoke the appropriate review, preserve the evidence contract and limitations, and handle non-passing results explicitly. Installing a plugin alone does not enforce a boundary on every host action or final response. See [host acceptance][host-acceptance].
 
@@ -209,3 +209,4 @@ BioNexus is distributed under the [Apache License 2.0][license]. Source attribut
 [rule-challenge]: https://github.com/HERRY423/BioNexus/blob/main/.github/ISSUE_TEMPLATE/1_scientific_rule_challenge.yml
 [security]: https://github.com/HERRY423/BioNexus/blob/main/SECURITY.md
 [license]: https://github.com/HERRY423/BioNexus/blob/main/LICENSE
+[external-cases]: https://github.com/HERRY423/BioNexus/blob/main/evals/audit_de/README.md#non-author-cases

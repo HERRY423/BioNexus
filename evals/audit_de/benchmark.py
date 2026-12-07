@@ -24,6 +24,7 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 FILE_FLAGS = {"table": "--de-table", "metadata": "--sample-sheet", "script": "--script", "h5ad": "--h5ad", "execution": "--execution"}
 ACTIONABLE = {"BLOCKER", "HIGH_IMPACT"}
+THREADS = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
 
 
 def digest(path):
@@ -71,24 +72,16 @@ def score(case, audit):
             "missing_required_checks": [c["check_id"] for c in audit["checks"] if c["required_for_pass"] and c["status"] == "MISSING_EVIDENCE"]}
 
 
-def run(output, wheel=None):
-    protocol = json.loads((HERE / "protocol.json").read_text())
-    with (HERE / "cases.tsv").open() as stream:
-        cases = list(csv.DictReader(stream, delimiter="\t"))
-    if len({c["id"] for c in cases}) != len(cases) or Counter(c["label"] for c in cases) != protocol["case_counts"]:
-        raise ValueError("Duplicate, missing or unrecognized cases in the frozen DE profile")
-    expected_hashes = json.loads((HERE / "inputs.sha256.json").read_text())
+def installed_cli():
     cli = Path(sysconfig.get_path("scripts")) / ("bionexus.exe" if os.name == "nt" else "bionexus")
     if not cli.is_file():
         raise ValueError("Install the candidate in this interpreter's environment first")
-    dist = metadata.distribution("bionexus-reliability")
-    wheel_hash = verify_wheel(wheel, dist) if wheel else None
-    used = {"cases.tsv", "protocol.json"} | {case[role] for case in cases for role in FILE_FLAGS if case[role]}
-    if {name: digest(HERE / name) for name in used} != expected_hashes:
-        raise ValueError("Corpus bytes do not match the frozen input inventory")
+    return cli
+
+
+def run_cases(cases, root, cli):
     records = []
-    threads = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
-    child_env = {**os.environ, **threads}
+    child_env = {**os.environ, **THREADS}
     child_env.pop("PYTHONPATH", None)
     child_env["PYTHONNOUSERSITE"] = "1"
     with tempfile.TemporaryDirectory() as working:
@@ -98,7 +91,7 @@ def run(output, wheel=None):
             for role, flag in FILE_FLAGS.items():
                 name = case[role]
                 if name:
-                    file = (HERE / name).resolve()
+                    file = (root / name).resolve()
                     fields[role] = digest(file)
                     cmd.extend([flag, str(file)])
             row = {**case, "input_sha256": fields}
@@ -113,9 +106,28 @@ def run(output, wheel=None):
                 if proc.returncode != (0 if audit["passed"] else 1):
                     raise ValueError(f"unexpected CLI exit {proc.returncode}")
                 row.update(score(case, audit))
+                if case.get("expected_maturity") is not None:
+                    row["observed_maturity"] = (audit.get("evidence_assessment") or {}).get("evidence_maturity")
             except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
                 row.update(verdict="ERROR", error=str(exc), seconds=round(time.perf_counter()-start, 6))
             records.append(row)
+    return records
+
+
+def run(output, wheel=None):
+    protocol = json.loads((HERE / "protocol.json").read_text())
+    with (HERE / "cases.tsv").open() as stream:
+        cases = list(csv.DictReader(stream, delimiter="\t"))
+    if len({c["id"] for c in cases}) != len(cases) or Counter(c["label"] for c in cases) != protocol["case_counts"]:
+        raise ValueError("Duplicate, missing or unrecognized cases in the frozen DE profile")
+    expected_hashes = json.loads((HERE / "inputs.sha256.json").read_text())
+    cli = installed_cli()
+    dist = metadata.distribution("bionexus-reliability")
+    wheel_hash = verify_wheel(wheel, dist) if wheel else None
+    used = {"cases.tsv", "protocol.json"} | {case[role] for case in cases for role in FILE_FLAGS if case[role]}
+    if {name: digest(HERE / name) for name in used} != expected_hashes:
+        raise ValueError("Corpus bytes do not match the frozen input inventory")
+    records = run_cases(cases, HERE, cli)
     actual_hashes = {name: digest(HERE / name) for name in sorted(used)}
     if actual_hashes != expected_hashes:
         raise ValueError("Corpus bytes do not match the frozen input inventory")
@@ -130,7 +142,7 @@ def run(output, wheel=None):
     passed = complete and recall >= protocol["minimum_recall"] and fpr is not None and fpr <= protocol["maximum_false_positive_rate"] and p95 <= protocol["maximum_cold_p95_seconds"]
     report = {"profile": protocol["profile"], "evaluated_at": datetime.now(timezone.utc).isoformat(),
               "package_version": dist.version, "dependency_versions": {name: metadata.version(name) for name in ("numpy","pandas","scipy","anndata")},
-              "thread_environment": threads, "scored_negative_cases": n_scored_neg, "python": platform.python_version(), "platform": platform.platform(),
+              "thread_environment": THREADS, "scored_negative_cases": n_scored_neg, "python": platform.python_version(), "platform": platform.platform(),
               "wheel_sha256": wheel_hash, "corpus_sha256": digest(HERE / "inputs.sha256.json"),
               "scorer_sha256": digest(Path(__file__)), "protocol": protocol, "counts": dict(tally),
               "recall": recall, "false_positive_rate": fpr, "median_seconds": statistics.median(times),

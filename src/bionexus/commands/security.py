@@ -206,15 +206,15 @@ def handle_cache(args: argparse.Namespace) -> int:
         return 0
 
     elif action == "pathway":
-        gene = getattr(args, "gene", "")
-        if not gene:
+        symbol = getattr(args, "gene", "")
+        if not symbol:
             print("Error: Must provide gene symbol")
             return 2
-        pathways = cache.get_pathways_for_gene(gene)
+        pathways = cache.get_pathways_for_gene(symbol)
         if getattr(args, "json", False):
-            print(json.dumps({"gene": gene, "pathways": pathways}, indent=2, ensure_ascii=False))
+            print(json.dumps({"gene": symbol, "pathways": pathways}, indent=2, ensure_ascii=False))
         else:
-            print(f"Reactome Pathways for '{gene}':")
+            print(f"Reactome Pathways for '{symbol}':")
             if pathways:
                 for p in pathways:
                     print(f"  * [{p['stId']}] {p['name']} ({p['species']})")

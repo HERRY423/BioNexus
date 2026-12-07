@@ -200,11 +200,11 @@ def evaluate_single_case(case: Dict[str, Any]) -> RuleEvaluationTruthPair:
 
 
 class RuleHoldoutEvaluator:
-    """Evaluates rules against a frozen benchmark and produces publication calibration cards."""
+    """Compares illustrative rules with the supplied reference labels."""
 
     def __init__(self, benchmark_path: Optional[Path | str] = None) -> None:
         if benchmark_path is None:
-            benchmark_path = Path(__file__).resolve().parent.parent.parent.parent / "validation" / "rules" / "frozen_holdout_benchmark.json"
+            benchmark_path = Path(__file__).resolve().parents[1] / "data" / "frozen_holdout_benchmark.json"
         self.benchmark_path = Path(benchmark_path)
 
     def load_benchmark(self) -> Tuple[Dict[str, Any], str]:

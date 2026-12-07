@@ -59,7 +59,7 @@ jobs:
           python -m build --wheel
           python -m venv "$RUNNER_TEMP/de"
           "$RUNNER_TEMP/de/bin/pip" install dist/*.whl 'anndata==0.12.6'
-          "$RUNNER_TEMP/de/bin/python" -I evals/audit_de/benchmark.py --wheel dist/*.whl --out dist/audit-de-benchmark.json
+          "$RUNNER_TEMP/de/bin/python" -m evals.audit_de.review_tracks --wheel dist/*.whl --benchmark-out dist/audit-de-benchmark.json --out dist/audit-de-tracks.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

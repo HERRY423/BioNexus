@@ -11,7 +11,7 @@ from pathlib import Path
 from bionexus.integrity import audit_expression_matrix
 
 
-def _confirm_column(role: str, columns: list, candidates: list, selected: str | None) -> str | None:
+def _confirm_column(role: str, columns: list[str], candidates: list[str], selected: str | None) -> str | None:
     print(f"{role} | columns: {', '.join(map(str, columns))} | candidates: {candidates}", file=sys.stderr)
     while True:
         print(f"Column [{selected or 'skip'}], '-' to skip: ", end="", file=sys.stderr, flush=True)
@@ -76,11 +76,13 @@ def handle_audit_de(args: argparse.Namespace) -> int:
         if bundle and not demo and not any(supplied_files.values()):
             raise ValueError("Supply at least a DE table, sample sheet, .h5ad or script; use --demo for a teaching example")
         fingerprints = snapshot_inputs(supplied_files) if bundle else {}
-        audit_kwargs = dict(
+        example = demo_inputs() if demo else {}
+        claim_text = example.get("claim_text", claim_text)
+        result = audit_differential_expression(
             adata_path=adata_path,
-            de_table=de_table,
-            sample_metadata=sample_sheet,
-            code_path=code_path,
+            de_table=example.get("de_table", de_table),
+            sample_metadata=example.get("sample_metadata", sample_sheet),
+            code_path=example.get("code_path", code_path),
             execution_record=execution_record,
             claim_text=claim_text,
             donor_col=donor_col,
@@ -94,17 +96,13 @@ def handle_audit_de(args: argparse.Namespace) -> int:
             alternative_runs=alternative_runs,
             selection_history=selection_history,
             selection_expected_head=selection_expected_head,
+            config={"confirm_metadata": _confirm_column} if getattr(args, "confirm_columns", False) else None,
         )
-        if getattr(args, "confirm_columns", False):
-            audit_kwargs["config"] = {"confirm_metadata": _confirm_column}
-        if demo:
-            audit_kwargs.update(demo_inputs())
-        result = audit_differential_expression(**audit_kwargs)
         if bundle:
             if snapshot_inputs(supplied_files) != fingerprints:
                 raise ValueError("Input files changed during audit; rerun into a new directory")
             synthetic = demo or bool((result.alternative_analysis or {}).get("synthetic")) or bool((result.selection_history or {}).get("synthetic"))
-            write_bundle(result, bundle, inputs=fingerprints, claim=audit_kwargs.get("claim_text"), synthetic=synthetic)
+            write_bundle(result, bundle, inputs=fingerprints, claim=claim_text, synthetic=synthetic)
     except Exception as e:
         print(f"[ERROR] Differential expression evidence audit failed: {e}", file=sys.stderr)
         return 1
@@ -113,7 +111,7 @@ def handle_audit_de(args: argparse.Namespace) -> int:
         print((Path(bundle) / "audit.json").read_text(encoding="utf-8") if bundle
               else json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
     elif bundle:
-        print(render_review(result.to_dict(), Path(bundle).name, synthetic, audit_kwargs.get("claim_text")))
+        print(render_review(result.to_dict(), Path(bundle).name, synthetic, claim_text))
         print(f"[OK] Review bundle saved to {Path(bundle) / 'REVIEW.md'}")
     else:
         print(result.summary_text(use_color=True))

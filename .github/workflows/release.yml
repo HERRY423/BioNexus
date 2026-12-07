@@ -95,6 +95,10 @@ jobs:
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           prerelease: ${{ contains(env.RELEASE_TAG, '-rc.') }}
+          body: |
+            BioNexus withdrew generated reviewer approvals, simulated second-host agreement and unsupported
+            validation claims for BN-PB-IV-006, BN-ANN-IV-004 and BN-SP-IV-002.
+            [Original evidence and correction history](https://github.com/HERRY423/BioNexus/blob/${{ env.RELEASE_TAG }}/docs/trust-restoration.md)
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: release-assets/*

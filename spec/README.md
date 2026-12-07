@@ -4,6 +4,8 @@ Researchers can go directly from a DE table to a review. [Run the example](../do
 
 This index is for contributors looking up an implementation decision or requirement ID. The status column comes from the [numbering registry](registry.yaml). An active document describes expected engineering behavior. Development and draft entries describe work at the stages shown. Evidence for individual DE checks is tracked in the [requirement-to-test mapping](de-audit-traceability.yaml).
 
+15 of 25 specifications are active engineering documents. The other 10 are in development or draft. BNS-018 rule calibration is experimental and awaits external calibration data.
+
 ## Verification priorities
 
 Numbering is frozen at **BNS-025** pending the first recorded non-author review sign-off. CI checks the ceiling, document identity and numbering. While the freeze is in force, use existing requirement IDs to track reproducible failures and test fixes. A completed pilot review can record confirmed findings, misses, false alarms and review time. [Freeze and registry tests](../tests/unit/test_spec_registry.py) · [Laboratory pilot](../docs/de-pilot-guide.zh-CN.md)

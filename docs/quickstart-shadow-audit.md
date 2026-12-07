@@ -36,7 +36,7 @@ bionexus audit-de --de-table markers.csv --sample-sheet meta.csv --script analys
 bionexus audit-de --h5ad ranked.h5ad --claim "The condition effect generalizes across donors." --bundle review-case-002
 ```
 
-CSV、TSV 和 gzip 压缩表可直接读取。若有两个看起来都像供体、但记录不同的列，报告列出候选和对应参数。交互模式会逐项确认供体、条件、批次与细胞类型。批处理时可直接指定 `--donor-col patient_id --condition-col stim --batch-col batch --cell-type-col celltype`。仅有 `sample_id` 或 `orig.ident` 时，请先查样本登记表确认生物学单位。逐样本记录只计为样本行，带唯一细胞编号的逐细胞记录可用于核对细胞数。
+CSV、TSV 和 gzip 压缩表可直接读取。若有两个看起来都像供体、但记录不同的列，报告列出候选和对应参数。交互模式会逐项确认供体、条件、批次与细胞类型。批处理时可直接指定 `--donor-col patient_id --condition-col stim --batch-col batch --cell-type-col celltype`。仅有 `replicate_id`、`sample_id` 或 `orig.ident` 时，请先查样本登记表确认生物学单位。逐样本记录只计为样本行，带唯一细胞编号的逐细胞记录可用于核对细胞数。
 
 每个发现都附有可复制的检查或修复命令及英文 Methods、Limitations 草稿。例子中的 `CELL_TYPE`、`TEST`、`REFERENCE` 须换成该研究预定的比较。若实验设计只有两位供体，报告打印各组供体数并给出队列内探索性表述。若完整原始 P 值可恢复，可用随包命令重新校正。进行供体级重拟合需要原始整数计数和 `anndata`、`pydeseq2>=0.5,<0.6`。Seurat 用户可在原工作流运行 `saveRDS(obj, "cells.rds")`，再运行报告给出的 `seurat` 修复命令，按供体聚合原始 RNA 计数并用 edgeR 拟合。原始执行记录可用 `--execution execution.json` 加入审阅。
 
@@ -75,3 +75,9 @@ bionexus audit-de-summary review-case-001/review.json --json --out pilot-observa
 空白评审显示 PENDING，未填时间显示未评估；合成示例排除，负收益保留。这个汇总描述人工观察，不认证身份、独立性、科学结论或净收益。
 
 后端合成实验和发布验证另见[已有验证记录](../review/deep-analysis-2026-09-04/RESPONSE.md)。它们与用户试点收益不同。
+
+## 公开证据与撤回记录
+
+公开 DE 基准含 11 个有问题的分析、9 个正确对照和 3 个证据不足案例，均由开发者整理。非作者案例单独计分，目前符合纳入条件的案例为 0，外部召回率和误报率均未测得。[逐例成绩与外部案例入口](../evals/audit_de/README.md#non-author-cases)
+
+项目已撤回生成的专家批准、模拟的第二宿主一致性，以及 `BN-PB-IV-006`、`BN-ANN-IV-004`、`BN-SP-IV-002` 中缺乏支持的独立验证声明。三项研究分别使用了基因标签代理、同数据集抗体门控代理、带合成标签的空间格式示例。更正记录保留原件及哈希，供读者核查。[原始证据与更正](trust-restoration.md)

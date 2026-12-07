@@ -83,6 +83,8 @@ BioNexus categorizes skills into clear lifecycle tiers:
 
 ## 🔬 Scientific Rule Challenge & Closed-Loop Governance Lifecycle
 
+Researchers can submit a shareable DE failure, correct control or missing-evidence case to the public benchmark. The case guide explains label locking, reviewer attribution and how misses enter the published denominator. [Submit a case](https://github.com/HERRY423/BioNexus/issues/new?template=9_external_de_case.yml) · [Evaluation protocol](evals/audit_de/README.md#non-author-cases)
+
 BioNexus treats scientific rules not as dogma, but as falsifiable empirical hypotheses. We encourage external researchers to challenge existing rules, propose biological counterexamples, and refine warrant boundaries.
 
 ### The 7-Stage Governance Closed Loop
@@ -97,7 +99,7 @@ flowchart TD
     Step6 --> Step7["7. Traceable Issue Closure\nOriginal issue closed with reference to passing test & updated rule ID"]
 ```
 
-1. **Submit a Challenge**: Use the [Scientific Rule Challenge Form](.github/ISSUE_TEMPLATE/scientific_rule_challenge.yml) or open a thread in [GitHub Discussions](https://github.com/HERRY423/BioNexus/discussions).
+1. **Submit a Challenge**: Use the [Scientific Rule Challenge Form](https://github.com/HERRY423/BioNexus/issues/new?template=1_scientific_rule_challenge.yml) or open a thread in [GitHub Discussions](https://github.com/HERRY423/BioNexus/discussions).
 2. **Required Evidence**:
    - Rule ID (e.g., `INV-001`, `INV-004`, `BN-F002`).
    - Biological context (e.g., paired isogenic tumor vs normal, high-throughput combinatorial CRISPR screen).

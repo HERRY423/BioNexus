@@ -805,16 +805,23 @@ def test_cli_register_review_refuses_author_roster_overlap(tmp_path, capsys):
     assert "author roster" in out
 
 
-def test_cli_review_registration_and_governed_verification(tmp_path, capsys):
-    registry_path = tmp_path / "REGISTRY.json"
+@pytest.fixture
+def verified_de_case(tmp_path, capsys):
+    # Synthetic reviewer and native input confined to pytest's temporary registry.
+    registry_path = default_registry_path(tmp_path)
     IVNRegistry(
         author_roster=({"name": "BioNexus Author", "identifiers": ["author@example.org"]},)
     ).save(registry_path)
-    packet_path, packet_sha = _write(tmp_path, "review/BLINDED_REVIEW_PACKET.json", "packet")
+    metadata, file_sha = _write(tmp_path, "example.csv", "sample_id,condition\nS1,A\nS2,B\n")
+    packet = {"case_id": "test-only", "submitted_by": "0000-0001-0002-0003", "source": "pytest fixture",
+              "inputs": {"metadata": {"path": metadata.name, "sha256": file_sha}}}
+    packet_path, packet_sha = _write(tmp_path, "review/BLINDED_REVIEW_PACKET.json", json.dumps(packet))
     preoutput_path, preoutput_sha = _write(
         tmp_path,
         "validation/ivn/reviews/R-EXT/PREOUTPUT_ASSESSMENT.json",
-        "locked assessment",
+        json.dumps({"case_id": "test-only", "reviewer_id": packet["submitted_by"], "system_outputs_seen": False,
+                    "blinded_packet_sha256": packet_sha, "family": "column resolution", "label": "unknown",
+                    "expected": [], "check": "column_donor", "expected_maturity": "PRELIMINARY"}),
     )
     review_rel = "validation/ivn/reviews/R-EXT/REVIEW.json"
     commit = "a" * 40
@@ -822,7 +829,7 @@ def test_cli_review_registration_and_governed_verification(tmp_path, capsys):
         "$schema": "urn:bionexus:external-review-signoff:3",
         "review_id": "R-EXT",
         "capability_id": "scrna.pseudobulk_de",
-        "subject_id": "d1",
+        "subject_id": "BNS-014/audit-de/test-only",
         "reviewer_id": "0000-0001-0002-0003",
         "reviewer_name": "External Reviewer",
         "affiliation": "Independent Institute",
@@ -876,7 +883,7 @@ def test_cli_review_registration_and_governed_verification(tmp_path, capsys):
     ledger_payload = {
         "review_id": "R-EXT",
         "capability_id": "scrna.pseudobulk_de",
-        "subject_id": "d1",
+        "subject_id": "BNS-014/audit-de/test-only",
         "reviewer_id": "0000-0001-0002-0003",
         "reviewer_name": "External Reviewer",
         "affiliation": "Independent Institute",
@@ -913,9 +920,35 @@ def test_cli_review_registration_and_governed_verification(tmp_path, capsys):
     assert code == 0, out
     result = json.loads(out)
     assert result["status"] == "VERIFIED"
+    return registry_path
+
+
+def test_cli_review_registration_and_governed_verification(verified_de_case, tmp_path):
+    registry_path = verified_de_case
     verified = load_registry(registry_path).reviews[0]
     assert verified.verification_receipt_sha256
     assert verify_registry_integrity(load_registry(registry_path), repo_root=tmp_path)["integrity"] == "PASS"
+
+
+def test_non_author_benchmark_replays_only_bound_reviewer_inputs(verified_de_case, tmp_path):
+    from evals.audit_de.benchmark import installed_cli
+    from evals.audit_de.review_tracks import build_tracks
+
+    release = dict(cases=[], profile="test", wheel_sha256=None, corpus_sha256=None, scorer_sha256=None)
+    cli = installed_cli()
+    report = build_tracks(release, tmp_path, cli)
+    track = report["non_author_submissions"]
+    assert track["case_count"] == 1 and track["correct_deferral_rate"] == 1
+    assert track["recall"] is None and track["cases"][0]["review_id"] == "R-EXT"
+    maturity = track["maturity_label_agreement"]
+    assert maturity["labeled"] == maturity["compared"] == 1
+    assert sum(maturity["by_reference_label"]["PRELIMINARY"].values()) == 1
+    release["cases"] = [{**track["cases"][0], "id": "renamed-developer-case"}]
+    with pytest.raises(ValueError, match="duplicate"):
+        build_tracks(release, tmp_path, cli)
+    (tmp_path / "example.csv").write_text("altered")
+    with pytest.raises(ValueError, match="locked packet"):
+        build_tracks(release, tmp_path, cli)
 
 
 def test_validate_external_review_refuses_unlocked_blinding(tmp_path):

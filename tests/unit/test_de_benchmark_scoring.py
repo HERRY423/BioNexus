@@ -46,7 +46,7 @@ def test_scorer_rejects_a_wheel_that_does_not_match_the_installed_payload(tmp_pa
             archive.writestr(name, content)
             path = tmp_path / name
             path.parent.mkdir(exist_ok=True)
-            path.write_text(content)
+            path.write_bytes(content.encode("utf-8"))
     info = tmp_path / "bionexus_reliability-1.0.dist-info"
     (info / "RECORD").write_text("".join(f"{name},,\n" for name in files))
     installed: Distribution = PathDistribution(info)
@@ -54,3 +54,29 @@ def test_scorer_rejects_a_wheel_that_does_not_match_the_installed_payload(tmp_pa
     (tmp_path / "bionexus/de.py").write_text("value = 1\n")
     with pytest.raises(ValueError, match="Installed file differs"):
         b.verify_wheel(wheel, installed)
+
+
+def test_track_metrics_preserve_empty_denominators_and_unscored_cases():
+    from evals.audit_de.review_tracks import summarize
+
+    empty = summarize([])
+    assert empty["status"] == "NOT_MEASURED" and empty["false_positive_rate"] is None
+    profile = summarize([
+        {"label": "positive", "family": "replication", "verdict": "FN"},
+        {"label": "negative", "family": "replication", "verdict": "TN"},
+        {"label": "negative", "family": "replication", "verdict": "UNASSESSED"},
+        {"label": "unknown", "family": "columns", "verdict": "ABSTAIN"},
+    ])
+    assert profile["status"] == "INCOMPLETE" and profile["case_count"] == 4
+    assert profile["recall"] == 0 and profile["false_positive_rate"] is None
+    assert profile["by_family"]["columns"]["correct_deferral_rate"] == 1
+    assert profile["by_family"]["columns"]["recall"] is None
+
+    from evals.audit_de.review_tracks import maturity_agreement
+
+    labeled = {"expected_maturity": "PRELIMINARY", "observed_maturity": "FRAGILE", "verdict": "FN"}
+    assert maturity_agreement([])["agreement"] is None
+    assert maturity_agreement([labeled])["agreement"] == 0
+    incomplete = maturity_agreement([labeled, {"expected_maturity": "ROBUST", "verdict": "ERROR"}])
+    assert incomplete["agreement"] is None and incomplete["compared"] == 1
+    assert incomplete["by_reference_label"]["ROBUST"]["MISSING"] == 1

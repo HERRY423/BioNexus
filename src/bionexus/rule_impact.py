@@ -77,7 +77,7 @@ def assess_rule_change(before: dict, after: dict, bundles: list[str | Path]) -> 
                             "Snapshot hashes bind content, not independent reviewer identity or approval."]}
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before")
     parser.add_argument("after")

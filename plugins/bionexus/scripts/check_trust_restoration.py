@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORD = "review/trust-restoration-2026-09-19/CORRECTIONS-flagship-de.json"
+RECORD = "review/trust-restoration-2026-09-19/CORRECTIONS-de-review.json"
 
 
 def check(root: Path, record: str = RECORD) -> dict[str, Any]:

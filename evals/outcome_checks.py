@@ -5,6 +5,37 @@ from __future__ import annotations
 import math
 
 
+def published_reference_overlap(table, reference_genes, top_n: int) -> dict:
+    """Score the requested number of distinct, estimable genes against a reference set."""
+    import pandas as pd
+
+    if top_n < 1:
+        raise ValueError("top_n must be positive")
+    q = pd.to_numeric(table["padj"], errors="coerce")
+    invalid = table["padj"].notna() & ~q.between(0, 1)
+    ranked = table.assign(padj=q).dropna(subset=["padj"]).sort_values("padj").head(top_n)
+    identifiers = ranked["gene"].dropna().astype(str).str.strip()
+    genes = set(identifiers) - {""}
+    reference = set(reference_genes.dropna().astype(str).str.strip()) - {""}
+    matched = len(genes & reference)
+    issue = None
+    if invalid.any():
+        issue = "Adjusted p-values outside the set of finite probabilities."
+    elif len(genes) != top_n:
+        issue = f"Expected {top_n} distinct ranked genes with adjusted p-values, observed {len(genes)}."
+    elif not reference:
+        issue = "The published reference set has no gene identifiers."
+    return {
+        "published_support_fraction": matched / top_n if issue is None else None,
+        "genes_with_published_support": matched,
+        "ranked_genes_compared": len(genes),
+        "ranked_gene_ids": identifiers[identifiers.ne("")].tolist(),
+        "n_truth_genes": len(reference),
+        "top_n": top_n,
+        "ranking_issue": issue,
+    }
+
+
 def _number(value, name: str) -> float:
     if isinstance(value, (bool, str)):
         raise ValueError(f"{name} must be a finite number")

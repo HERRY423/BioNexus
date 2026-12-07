@@ -156,13 +156,13 @@ def handle_instrument(args: argparse.Namespace) -> int:
     if args.instrument_action == "detect":
         instrument_type, vendor = gateway.detect_instrument_type(args.file)
         exists = Path(args.file).is_file()
-        result = {
+        detection = {
             "status": "DETECTED" if exists else "REFUSED_MISSING_INPUT",
             "instrument_type": instrument_type.value,
             "vendor_model": vendor,
             "source_exists": exists,
         }
-        _emit_cli_payload(result, args.json)
+        _emit_cli_payload(detection, args.json)
         return 0 if exists else 1
 
     result = gateway.ingest_file(args.file, output_path=args.output)
@@ -267,7 +267,7 @@ def handle_nextflow(args: argparse.Namespace) -> int:
 
     action = getattr(args, "nextflow_action", "inspect")
     if action == "admit":
-        result = admit_nextflow_run(
+        admission = admit_nextflow_run(
             samplesheet=getattr(args, "samplesheet", None),
             intent=getattr(args, "intent", None),
             data_path=getattr(args, "data", None),
@@ -276,10 +276,10 @@ def handle_nextflow(args: argparse.Namespace) -> int:
             allow_degraded=bool(getattr(args, "allow_degraded", False)),
         )
         if getattr(args, "json", False):
-            print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False, default=str))
+            print(json.dumps(admission.to_dict(), indent=2, ensure_ascii=False, default=str))
         else:
-            print(render_admit(result))
-        return int(result.exit_code)
+            print(render_admit(admission))
+        return int(admission.exit_code)
 
     if action == "warrant":
         result = warrant_nextflow_run(
@@ -397,6 +397,9 @@ def handle_nextflow(args: argparse.Namespace) -> int:
             print(f"Error: nfcore_launch.py not found at {script_path}")
             return 2
         spec = importlib.util.spec_from_file_location("nfcore_launch", script_path)
+        if spec is None or spec.loader is None:
+            print(f"Cannot load the Nextflow launch helper at {script_path}", file=sys.stderr)
+            return 2
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
 
