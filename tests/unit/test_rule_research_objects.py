@@ -169,3 +169,20 @@ def test_holdout_evaluator_execution(tmp_path: Path):
     assert card_data["production_audit_executed"] is False
     assert result.overall_metrics.expected_calibration_error is None
     assert all(r.empirical_metrics is None for r in get_canonical_rule_objects().values())
+
+
+def test_cli_rehearsals_report_missing_metrics_and_use_the_archived_fixture(tmp_path, capsys):
+    from bionexus.cli import main
+
+    archived = Path(__file__).resolve().parents[2] / "validation/rules/frozen_holdout_benchmark.json"
+    assert RuleHoldoutEvaluator().benchmark_path.read_bytes() == archived.read_bytes()
+    empty = tmp_path / "empty.json"
+    empty.write_text('{"cases":[]}')
+    for command in ("eval-holdout", "ladder-compare"):
+        for args in ([], ["--benchmark", str(empty)]):
+            assert main(["rule", command, *args]) == 0
+            report = capsys.readouterr().out
+            assert "developer" in report and "Scientific authorization: NONE" in report
+            if args or command == "eval-holdout":
+                assert "NOT_ESTIMABLE" in report
+            assert "Overall Scientific Accuracy" not in report

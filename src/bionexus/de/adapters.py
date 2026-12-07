@@ -18,7 +18,7 @@ RESULT_ALIASES = {
     "effect": ("log2FoldChange", "avg_log2FC", "logFC", "log2FC", "logfoldchanges", "lfc", "avg_logFC"),
 }
 ROLE_ALIASES = {
-    "donor": ("donor", "donor_id", "donor_name", "patient", "patient_id", "subject", "subject_id", "individual", "individual_id", "participant_id", "mouse_id", "replicate_id"),
+    "donor": ("donor", "donor_id", "donor_name", "patient", "patient_id", "subject", "subject_id", "individual", "individual_id", "participant_id", "mouse_id"),
     "condition": ("condition", "condition_id", "cytokine", "treatment", "treatment_group", "disease", "disease_status", "group", "group_id", "stim", "genotype", "phenotype", "status", "cohort"),
     "batch": ("batch", "batch_id", "batch_key", "sequencing_batch", "pool", "lane", "seq_run", "gem_group", "run"),
     "cell_type": ("cell_type", "cell_type_label", "celltype", "cell_type_annotation", "geo_cell_type", "cluster_id", "annotation", "seurat_clusters", "cluster", "leiden", "louvain", "cell_label", "lineage"),
@@ -58,12 +58,17 @@ def resolve_roles(frame: pd.DataFrame, overrides: dict, confirm: Any = None) -> 
             first = candidates[0]
             if all(frame[c].equals(frame[first]) for c in candidates[1:]):
                 selected = first
+        unconfirmed_units = []
+        if role == "donor" and not candidates:
+            unconfirmed_units = [col for col in columns if key(col) in {"replicateid", "sampleid", "origident"}]
         if confirm and not overrides.get(role):
-            selected = confirm(role, columns, candidates, selected)
+            selected = confirm(role, columns, candidates or unconfirmed_units, selected)
         if selected is not None and selected not in columns:
             raise ValueError(f"{FLAGS[role]} {selected!r} does not exist. Available columns: {columns}")
         if selected is None:
             detail = f"ambiguous candidates {candidates}" if len(candidates) > 1 else "no confirmed column"
+            if unconfirmed_units:
+                detail = f"{unconfirmed_units} may identify technical replicates or samples. Confirm the biological donor"
             notes.append(f"{role}: {detail}. Set {FLAGS[role]} COLUMN from {columns}.")
         mapping[role] = selected
     if mapping["donor"] and mapping["donor"] == mapping["condition"]:

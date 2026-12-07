@@ -245,15 +245,15 @@ def handle_capability(args: argparse.Namespace) -> int:
             print(f"\n=== Capability Precondition Evaluation: `{contract.id}` ===")
             print(f"**Status**: `{result.status}` | **Conclusion Maturity**: `{result.conclusion_maturity}`\n")
             if result.permitted:
-                print("[OK] All scientific preconditions satisfied. Analysis is scientifically valid.")
+                print("[OK] The supplied declarations meet the checked preconditions. Scientific authorization: NONE.")
                 return 0
             else:
                 print("[REFUSED] Analysis cannot be validly executed due to scientific violations:")
                 for v in result.violations:
                     print(f"  - {v}")
                 print("\nActionable Remedies:")
-                for r in result.remedies:
-                    print(f"  * {r}")
+                for remedy in result.remedies:
+                    print(f"  * {remedy}")
                 print()
                 return 1
         except KeyError as e:
@@ -331,9 +331,9 @@ def handle_abi(args: argparse.Namespace) -> int:
                 return 0 if audit.passed else 1
             verdict = "CLAIM_SEMANTICS_CONFORMANT (no forbidden claim terms; biological claim unverified)" if audit.passed else "VIOLATIONS DETECTED"
             print(f"\n=== ABI Claim Audit: `{args.id}` -> {verdict} ===")
-            for v in audit.violations:
-                print(f"  - [FORBIDDEN] `{v['claim_id']}` matched: \"{v['matched_text']}\"")
-                print(f"    {v['description']}")
+            for violation in audit.violations:
+                print(f"  - [FORBIDDEN] `{violation['claim_id']}` matched: \"{violation['matched_text']}\"")
+                print(f"    {violation['description']}")
             print()
             return 0 if audit.passed else 1
         except KeyError as e:

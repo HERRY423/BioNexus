@@ -11,7 +11,7 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from bionexus.pilot_costs import ARMS, empty_costs, summarize_costs
 
@@ -227,7 +227,7 @@ def score_study(plan: dict, observations: dict, *, expected_plan_sha256: str | N
             "unresolved_reference_tasks": sum(r["reference_label"] == "UNRESOLVED" for r in holdout),
             "metrics": metrics, "by_task_family": groups,
             "joint_error_reduction_observed": joint, "fully_costed_tasks": len(costed),
-            "joint_quality_and_time_gain_observed": (joint and delta > 0) if joint is not None and allocation_complete else None,
+            "joint_quality_and_time_gain_observed": (joint and delta > 0) if joint is not None and allocation_complete and delta is not None else None,
             "recorded_person_minutes_saved": delta,
             "installation_allocation": "RECONCILED_DECLARATIONS" if allocation_complete else "INCOMPLETE",
             "cohort_person_minutes_saved": delta if allocation_complete else None,
@@ -255,14 +255,14 @@ def observation_template(plan: dict) -> dict:
 
 
 def _load(path: str) -> dict:
-    def unique(pairs):
+    def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         result = {}
         for key, value in pairs:
             if key in result:
                 raise ValueError(f"duplicate JSON key: {key}")
             result[key] = value
         return result
-    def invalid(value):
+    def invalid(value: str) -> NoReturn:
         raise ValueError(f"nonfinite JSON: {value}")
     value = json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=unique, parse_constant=invalid)
     if not isinstance(value, dict):
@@ -271,7 +271,7 @@ def _load(path: str) -> dict:
     return value
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("template")

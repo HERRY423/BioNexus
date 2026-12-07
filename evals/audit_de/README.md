@@ -59,3 +59,29 @@ python evals/audit_de/rebuild_r.py --data regenerated --producers Seurat DESeq2 
 ```
 
 The short excerpts from the Seurat vignette and the pre-existing public paired export are fixed source inputs. Across different operating systems or package versions, compare model estimates numerically. Repeating the distribution score uses the committed case bytes. [Release procedure](../../RELEASE.md)
+
+## Non-author cases
+
+| Case source | Expected rules detected | Correct controls with an actionable alert | Correct deferrals |
+|---|---:|---:|---:|
+| Developer-curated release profile | 11/11 | 0/9 | 3/3 |
+| Verified non-author submissions | Unmeasured (0 cases) | Unmeasured (0 cases) | Unmeasured (0 cases) |
+
+Both tracks use the same installed wheel, input adapters, severity threshold and case scorer. CI saves the release results in `audit-de-benchmark.json` and the two tracks in `audit-de-tracks.json`. Each track reports counts, rates and denominators by failure family. For example, the hosted developer run detected all three pseudoreplication positives and alerted on none of its three correct controls. Multiplicity and invalid probabilities each have one positive and zero negative controls, so their family-specific false-positive rates are unavailable. These endpoints concern actionable lint findings. The DE cohort study separately measures whether human reviewers retain valid conclusions and how much time they spend. [Hosted case-level results](results/github-actions-47362271953.json) · [Human review study](../../docs/external-gain-and-correctable-governance.zh-CN.md)
+
+**Submit a case.** A researcher can start with an anonymized, redistributable example and its methodological rationale. Misses, correct controls, challenged findings and incomplete inputs are welcome. The public intake form accepts a source link. [Open the DE case form](https://github.com/HERRY423/BioNexus/issues/new?template=9_external_de_case.yml)
+
+For inclusion in the measured track, the case-contributing researcher records their interpretation before viewing the linter output. Use the existing two-phase non-author review for capability `scrna.pseudobulk_de` and subject `BNS-014/audit-de/<case_id>`. The following fields extend its two locked JSON files. [Blinded review guide and templates](../../review/external-review/) · [Non-author review form](https://github.com/HERRY423/BioNexus/issues/new?template=7_ivn_reviewer_attestation.yml)
+
+| Locked file | Benchmark fields |
+|---|---|
+| Blinded packet | `case_id`, `submitted_by` (the reviewer's ID), `source` (public source or accession) and `inputs`. Each supplied role (`table`, `metadata`, `script`, `h5ad` or `execution`) maps to a repository-relative `path` and the file's `sha256`. |
+| Pre-output assessment | The same `case_id`, `reviewer_id`, `blinded_packet_sha256` and `system_outputs_seen: false`. Set `family`, target `check`, and `label` to `positive`, `negative` or `unknown`. A positive lists every required rule ID in the `expected` array. For the other two labels use `[]`. A contributor who also assesses evidence maturity may include `expected_maturity` from `ConclusionMaturity`. |
+
+The scorer checks the verified review receipt, contributor identity against the project's author roster, the two locked files and the bytes of each audit input. It rejects duplicate case IDs and repeated input payloads, including renamed copies of developer cases. Pending or withdrawn submissions retain their exclusion reason. Agreement with a submitted label describes that case. For a precommitted maturity label, the report compares the expected category with the actual `audit.json` field `evidence_assessment.evidence_maturity`. It retains missing outputs and publishes a table of expected and observed labels. With zero labeled cases agreement is undefined. This measures categorical agreement on the reviewed cases. Probabilistic calibration and generalization to other laboratories remain unmeasured.
+
+From the repository root, use the Python environment containing the installed candidate wheel. Both output paths must be new.
+
+```bash
+python -m evals.audit_de.review_tracks --wheel dist/*.whl --benchmark-out results/de-release.json --out results/de-tracks.json
+```

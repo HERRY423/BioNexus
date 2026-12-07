@@ -19,7 +19,7 @@ preserved original files with their unchanged original digests. Corrected
 public views are withdrawal notices; they are not attributed to a new
 scientific execution. Existing negative studies remain unchanged.
 
-The [integrated correction](../review/trust-restoration-2026-09-19/CORRECTIONS-flagship-de.json) binds the README and changelog to the measured DE release profile and checks both predecessor chains. Each predecessor retains its own original digests. [DE benchmark revision](../review/trust-restoration-2026-09-19/CORRECTIONS-de-benchmark.json) · [Onboarding revision](../review/trust-restoration-2026-09-19/CORRECTIONS-de-onboarding.json) · [rc9 record](../review/trust-restoration-2026-09-19/CORRECTIONS-rc9.json)
+The [current correction](../review/trust-restoration-2026-09-19/CORRECTIONS-de-review.json) binds the public DE scope and withdrawal notices to the README and changelog. Its [predecessor](../review/trust-restoration-2026-09-19/CORRECTIONS-flagship-de.json) retains both the scientific-audit and onboarding histories. Each predecessor retains its original digests.
 
 The evidence index enforces fixed development ceilings even when an input
 report self-declares PASS or APPROVED. These five records have no promotion

@@ -330,6 +330,10 @@ def handle_warrant_claim(args: argparse.Namespace) -> int:
     return 0 if res.is_fully_warranted else 1
 
 
+def _metric(value: float | None, spec: str) -> str:
+    return format(value, spec) if value is not None else "NOT_ESTIMABLE"
+
+
 def handle_rule(args: argparse.Namespace) -> int:
     """Handle 'rule' subcommands (show, list, challenge, list-challenges) for BNS-018."""
     from bionexus.rule_calibration import ChallengeNetwork
@@ -347,12 +351,12 @@ def handle_rule(args: argparse.Namespace) -> int:
         print(f"Rule Propositions: {len(network.rules)}\n")
         print(f"{'Rule ID':<35} {'Epistemic Kind':<24} {'Consensus':<14} {'Platforms / Regimes'}")
         print("-" * 90)
-        for rid, rule in network.rules.items():
+        for rid, listed_rule in network.rules.items():
             platforms = []
-            for reg in rule.applicable_regimes:
+            for reg in listed_rule.applicable_regimes:
                 platforms.extend(reg.target_platforms)
             plat_str = ", ".join(platforms[:3]) or "universal"
-            print(f"{rid:<35} {rule.epistemic_kind.value:<24} {rule.consensus.value:<14} {plat_str}")
+            print(f"{rid:<35} {listed_rule.epistemic_kind.value:<24} {listed_rule.consensus.value:<14} {plat_str}")
         print("\nNo packaged rule carries verified external calibration or endorsement.\n")
         return 0
 
@@ -512,14 +516,18 @@ def handle_rule(args: argparse.Namespace) -> int:
             return 0
 
         om = res.overall_metrics
-        print("\n=== BioNexus Frozen Holdout Benchmark Evaluation (BNS-019) ===")
-        print(f"Holdout SHA-256:             {res.holdout_sha256}")
-        print(f"Cases Evaluated:             {res.total_cases}")
-        print(f"False Positive Rate (FPR):   {om.false_positive_rate:.2%}")
-        print(f"False Negative Rate (FNR):   {om.false_negative_rate:.2%}")
-        print(f"Expected Calibration Error:  {om.expected_calibration_error:.4f}")
-        print(f"Expert Concordance:          {om.expert_concordance:.2%}")
-        print(f"Cohen's Kappa (κ):           {om.cohens_kappa:.4f}\n")
+        print("Rule rehearsal on developer fixtures")
+        print(f"Input SHA-256: {res.holdout_sha256}")
+        print(f"Reference labels: {om.n_labeled_cases}/{res.total_cases} cases")
+        print("Independent validation: NOT_ESTABLISHED. Scientific authorization: NONE.")
+        for label, value, spec in (
+            ("False positive rate", om.false_positive_rate, ".2%"),
+            ("False negative rate", om.false_negative_rate, ".2%"),
+            ("Expected calibration error", om.expected_calibration_error, ".4f"),
+            ("Agreement with supplied labels", om.expert_concordance, ".2%"),
+            ("Cohen's kappa", om.cohens_kappa, ".4f"),
+        ):
+            print(f"{label}: {_metric(value, spec)}")
         return 0
 
     elif action == "ladder-compare":
@@ -532,13 +540,18 @@ def handle_rule(args: argparse.Namespace) -> int:
             print(json.dumps(comp.to_dict(), indent=2, ensure_ascii=False))
             return 0
 
-        print("\n=== Epistemic Ladder vs Static N>=3 Dogma Comparison (BNS-019) ===")
-        print(f"{'Metric':<36} {'Static N>=3 Dogma':<20} {'Epistemic Ladder':<20} {'Advantage'}")
-        print("-" * 90)
-        print(f"{'False Positive Rate (False Alarm)':<36} {comp.static_fpr:<20.2%} {comp.ladder_fpr:<20.2%} {comp.fpr_reduction_relative:+.1%} lower FPR")
-        print(f"{'False Negative Rate (Miss Rate)':<36} {comp.static_fnr:<20.2%} {comp.ladder_fnr:<20.2%} {comp.fnr_reduction_relative:+.1%} lower FNR")
-        print(f"{'Overall Scientific Accuracy':<36} {comp.static_accuracy:<20.2%} {comp.ladder_accuracy:<20.2%} {comp.ladder_accuracy - comp.static_accuracy:+.2%}")
-        print(f"{'F1 Score':<36} {comp.static_f1:<20.4f} {comp.ladder_f1:<20.4f} {comp.ladder_f1 - comp.static_f1:+.4f}\n")
+        print(f"Illustrative policy comparison on {comp.sample_size} developer cases")
+        print("Production audit executed: False. Superiority established: False. Scientific authorization: NONE.")
+        print(f"{'Metric':<32} {'N-only policy':>16} {'Ladder policy':>16}")
+        for label, static, ladder, spec in (
+            ("False positive rate", comp.static_fpr, comp.ladder_fpr, ".2%"),
+            ("False negative rate", comp.static_fnr, comp.ladder_fnr, ".2%"),
+            ("Agreement with supplied labels", comp.static_accuracy, comp.ladder_accuracy, ".2%"),
+            ("F1", comp.static_f1, comp.ladder_f1, ".4f"),
+        ):
+            print(f"{label:<32} {_metric(static, spec):>16} {_metric(ladder, spec):>16}")
+        print(f"Relative FPR reduction: {_metric(comp.fpr_reduction_relative, '+.1%')}")
+        print(f"Relative FNR reduction: {_metric(comp.fnr_reduction_relative, '+.1%')}")
         return 0
 
     return 0
@@ -692,14 +705,14 @@ def register_rule_arguments(subparsers: argparse._SubParsersAction) -> argparse.
 
     # rule eval-holdout
     p_r_eh = rule_subs.add_parser(
-        "eval-holdout", help="Evaluate rules against frozen holdout benchmark dataset (BNS-019)"
+        "eval-holdout", help="Describe rule agreement with supplied case labels (BNS-019)"
     )
     p_r_eh.add_argument("--benchmark", default=None, help="Path to frozen holdout benchmark JSON")
     p_r_eh.add_argument("--json", action="store_true", help="Output holdout evaluation metrics as JSON")
 
     # rule ladder-compare
     p_r_lc = rule_subs.add_parser(
-        "ladder-compare", help="Compare Epistemic Ladder vs Static N>=3 Dogma on holdout benchmark (BNS-019)"
+        "ladder-compare", help="Compare two illustrative policies on supplied case labels (BNS-019)"
     )
     p_r_lc.add_argument("--benchmark", default=None, help="Path to frozen holdout benchmark JSON")
     p_r_lc.add_argument("--json", action="store_true", help="Output comparison summary as JSON")

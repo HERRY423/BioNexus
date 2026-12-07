@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 
 def handle_debt(args: argparse.Namespace) -> int:
@@ -96,7 +97,7 @@ def handle_ivn(args: argparse.Namespace) -> int:
     def _registry_path() -> IvnPath:
         return IvnPath(registry_arg) if registry_arg else ivn_mod.default_registry_path(repo_root)
 
-    def _load_or_bootstrap():
+    def _load_or_bootstrap() -> ivn_mod.IVNRegistry:
         """status/verify require an existing registry; registration and freeze
         may bootstrap a fresh empty one (quotas stay unsatisfied either way)."""
         path = _registry_path()
@@ -106,11 +107,17 @@ def handle_ivn(args: argparse.Namespace) -> int:
             return ivn_mod.IVNRegistry()
         raise ivn_mod.IVNError(f"IVN registry not found: {path}")
 
-    def _read_json(path: str):
+    def _read_json(path: str) -> object:
         payload_path = IvnPath(path)
         if not payload_path.is_file():
             raise FileNotFoundError(f"payload file not found: {payload_path}")
         return ivn_json.loads(payload_path.read_text(encoding="utf-8"))
+
+    def _read_object(path: str) -> dict[str, Any]:
+        payload = _read_json(path)
+        if not isinstance(payload, dict):
+            raise ivn_mod.IVNError("IVN payload must be a JSON object")
+        return payload
 
     def _repo_artifact_path(path_value: str, label: str) -> IvnPath:
         if not path_value:
@@ -177,74 +184,47 @@ def handle_ivn(args: argparse.Namespace) -> int:
             return 0 if report["integrity"] == "PASS" else 1
 
         if action in ("register-dataset", "register-lab-study", "register-review"):
-            payload = _read_json(args.payload)
+            payload = _read_object(args.payload)
             if action == "register-dataset":
-                entity = ivn_mod.IVNDataset.from_dict(payload)
-                if any(d.dataset_id == entity.dataset_id for d in registry.datasets):
-                    raise ivn_mod.IVNError(f"dataset id already registered: {entity.dataset_id}")
-                entity = dc_replace(
-                    entity,
-                    preregistration_sha256=entity.preregistration_sha256
-                    or _artifact_sha(entity.preregistration_path, "preregistration"),
-                    report_sha256=entity.report_sha256 or _artifact_sha(entity.report_path, "report"),
+                dataset = ivn_mod.IVNDataset.from_dict(payload)
+                if any(d.dataset_id == dataset.dataset_id for d in registry.datasets):
+                    raise ivn_mod.IVNError(f"dataset id already registered: {dataset.dataset_id}")
+                dataset = dc_replace(
+                    dataset,
+                    preregistration_sha256=dataset.preregistration_sha256
+                    or _artifact_sha(dataset.preregistration_path, "preregistration"),
+                    report_sha256=dataset.report_sha256 or _artifact_sha(dataset.report_path, "report"),
                 )
-                registry = ivn_mod.IVNRegistry(
-                    schema_version=registry.schema_version,
-                    generated_at=registry.generated_at,
-                    requirements=registry.requirements,
-                    author_roster=registry.author_roster,
-                    datasets=registry.datasets + (entity,),
-                    lab_studies=registry.lab_studies,
-                    reviews=registry.reviews,
-                    calibration_freezes=registry.calibration_freezes,
-                )
-                registered_id = entity.dataset_id
+                registry = dc_replace(registry, datasets=registry.datasets + (dataset,))
+                registered_id = dataset.dataset_id
             elif action == "register-lab-study":
-                entity = ivn_mod.ExternalLabStudy.from_dict(payload)
-                if any(s.study_id == entity.study_id for s in registry.lab_studies):
-                    raise ivn_mod.IVNError(f"lab study id already registered: {entity.study_id}")
-                entity = dc_replace(
-                    entity,
-                    capsule_sha256=entity.capsule_sha256 or _artifact_sha(entity.capsule_path, "capsule"),
+                study = ivn_mod.ExternalLabStudy.from_dict(payload)
+                if any(s.study_id == study.study_id for s in registry.lab_studies):
+                    raise ivn_mod.IVNError(f"lab study id already registered: {study.study_id}")
+                study = dc_replace(
+                    study,
+                    capsule_sha256=study.capsule_sha256 or _artifact_sha(study.capsule_path, "capsule"),
                 )
-                registry = ivn_mod.IVNRegistry(
-                    schema_version=registry.schema_version,
-                    generated_at=registry.generated_at,
-                    requirements=registry.requirements,
-                    author_roster=registry.author_roster,
-                    datasets=registry.datasets,
-                    lab_studies=registry.lab_studies + (entity,),
-                    reviews=registry.reviews,
-                    calibration_freezes=registry.calibration_freezes,
-                )
-                registered_id = entity.study_id
+                registry = dc_replace(registry, lab_studies=registry.lab_studies + (study,))
+                registered_id = study.study_id
             else:
-                entity = ivn_mod.NonAuthorReview.from_dict(payload)
-                if any(r.review_id == entity.review_id for r in registry.reviews):
-                    raise ivn_mod.IVNError(f"review id already registered: {entity.review_id}")
-                if registry.reviewer_is_author(entity):
+                review = ivn_mod.NonAuthorReview.from_dict(payload)
+                if any(r.review_id == review.review_id for r in registry.reviews):
+                    raise ivn_mod.IVNError(f"review id already registered: {review.review_id}")
+                if registry.reviewer_is_author(review):
                     raise ivn_mod.IVNError(
                         "refusing registration: reviewer matches the author roster "
                         "(or the roster is empty, so non-authorship cannot be established)"
                     )
-                entity = dc_replace(
-                    entity,
-                    review_sha256=entity.review_sha256 or _artifact_sha(entity.review_path, "review"),
+                review = dc_replace(
+                    review,
+                    review_sha256=review.review_sha256 or _artifact_sha(review.review_path, "review"),
                     verification_receipt_path="",
                     verification_receipt_sha256="",
                     status=ivn_mod.EntityStatus.REGISTERED.value,
                 )
-                registry = ivn_mod.IVNRegistry(
-                    schema_version=registry.schema_version,
-                    generated_at=registry.generated_at,
-                    requirements=registry.requirements,
-                    author_roster=registry.author_roster,
-                    datasets=registry.datasets,
-                    lab_studies=registry.lab_studies,
-                    reviews=registry.reviews + (entity,),
-                    calibration_freezes=registry.calibration_freezes,
-                )
-                registered_id = entity.review_id
+                registry = dc_replace(registry, reviews=registry.reviews + (review,))
+                registered_id = review.review_id
             registry.save(_registry_path())
             if as_json:
                 print(ivn_json.dumps({"registered": registered_id, "action": action}, indent=2))
@@ -354,8 +334,11 @@ def handle_ivn(args: argparse.Namespace) -> int:
             return 0
 
         if action == "freeze-profile":
-            profile = profile_from_payload(_read_json(args.profile_json))
-            contexts = [HeldOutContext.from_dict(item) for item in _read_json(args.held_out_json)]
+            profile = profile_from_payload(_read_object(args.profile_json))
+            raw_contexts = _read_json(args.held_out_json)
+            if not isinstance(raw_contexts, list) or not all(isinstance(item, dict) for item in raw_contexts):
+                raise ivn_mod.IVNError("Held-out contexts must be a JSON array of objects")
+            contexts = [HeldOutContext.from_dict(item) for item in raw_contexts]
             record = freeze_profile(
                 profile,
                 contexts,
@@ -385,8 +368,8 @@ def handle_ivn(args: argparse.Namespace) -> int:
             return 0
 
         if action == "authorize":
-            profile = profile_from_payload(_read_json(args.profile_json))
-            context = HeldOutContext.from_dict(_read_json(args.context_json))
+            profile = profile_from_payload(_read_object(args.profile_json))
+            context = HeldOutContext.from_dict(_read_object(args.context_json))
             freezes = [CalibrationFreezeRecord.from_dict(item) for item in registry.calibration_freezes]
             decision = authorize_context(profile, freezes, context)
             if as_json:

@@ -1,0 +1,29 @@
+name: External single-cell DE benchmark case
+description: Submit a researcher's DE analysis, correct control or incomplete-evidence case for independent scoring.
+title: "[DE benchmark case] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [case guide](https://github.com/HERRY423/BioNexus/blob/main/evals/audit_de/README.md#non-author-cases) explains how to freeze a label before viewing the linter output. Share only public, redistributable inputs or anonymized extracts. You can start with a source link.
+  - type: textarea
+    id: source
+    attributes:
+      label: Case source and biological contrast
+      description: Link the source or a versioned archive and describe the donor unit and the question under review.
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Expected outcome and basis
+      description: Identify the issue, correct control or missing evidence. Include the relevant rule or check if known.
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Contribution and prior exposure
+      description: State who prepared the case, any involvement in BioNexus development, and whether you have seen the audit result.
+    validations:
+      required: true

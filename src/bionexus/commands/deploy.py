@@ -61,11 +61,11 @@ def handle_deploy(args: argparse.Namespace) -> int:
     if action == "accept":
         from bionexus.lab_exchange import accept_lab_roundtrip
 
-        report = accept_lab_roundtrip(
+        acceptance = accept_lab_roundtrip(
             args.path, args.output, product=getattr(args, "product", None), data_classification=args.data_classification,
         )
-        _emit(report.to_dict(), as_json)
-        return 0 if report.passed else 1
+        _emit(acceptance.to_dict(), as_json)
+        return 0 if acceptance.passed else 1
 
     if action == "matrix":
         from bionexus.compatibility_matrix import matrix_summary
@@ -78,15 +78,15 @@ def handle_deploy(args: argparse.Namespace) -> int:
         from bionexus.schema_registry import load_and_migrate
 
         migrated = load_and_migrate(args.path, family=getattr(args, "family", None))
-        dest = Path(args.output) if args.output else None
-        if dest is not None:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with dest.open("x", encoding="utf-8") as handle:
+        output_path = Path(args.output) if args.output else None
+        if output_path is not None:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            with output_path.open("x", encoding="utf-8") as handle:
                 handle.write(json.dumps(migrated, indent=2, ensure_ascii=False) + "\n")
         payload = {
             "status": "MIGRATED",
             "schema_version": migrated.get("schema_version"),
-            "output": str(dest) if dest else None,
+            "output": str(output_path) if output_path else None,
             "document": migrated if as_json else None,
         }
         if as_json:
@@ -94,8 +94,8 @@ def handle_deploy(args: argparse.Namespace) -> int:
         else:
             print("status: MIGRATED")
             print(f"schema_version: {migrated.get('schema_version')}")
-            if dest is not None:
-                print(f"output: {dest}")
+            if output_path is not None:
+                print(f"output: {output_path}")
             else:
                 print(json.dumps(migrated, indent=2, ensure_ascii=False))
         return 0

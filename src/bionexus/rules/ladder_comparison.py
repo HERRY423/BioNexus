@@ -7,10 +7,11 @@ BioNexus audit. Supplied expert-label fields have not been authenticated.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+from bionexus.rules.holdout_evaluator import RuleHoldoutEvaluator
 
 
 @dataclass
@@ -242,12 +243,7 @@ def run_ladder_vs_static_comparison(
     benchmark_path: Optional[Path | str] = None,
 ) -> PolicyComparisonSummary:
     """Run a developer-case comparison of simplified policies, without promotion."""
-    if benchmark_path is None:
-        benchmark_path = Path(__file__).resolve().parent.parent.parent.parent / "validation" / "rules" / "frozen_holdout_benchmark.json"
-
-    with open(benchmark_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-
+    data, _ = RuleHoldoutEvaluator(benchmark_path).load_benchmark()
     cases = data.get("cases", [])
     if not isinstance(cases, list) or any(not isinstance(c, dict) or not c.get("case_id") for c in cases):
         raise ValueError("cases must have identifiers")

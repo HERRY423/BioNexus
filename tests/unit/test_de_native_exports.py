@@ -109,3 +109,17 @@ def test_low_replication_manuscript_and_native_filter_repair_reach_review_bundle
     fix = next(hit.guidance for hit in rules.findings if hit.rule_id == "BFA-FILTER")
     assert fix["language"] == "r" and "y[keep," in fix["command"]
     assert "prespecified" in fix["limitations"]
+
+
+def test_replicate_id_requires_confirmation_of_the_biological_unit():
+    metadata = pd.DataFrame({"replicate_id": [f"lane{i}" for i in range(6)], "condition": ["A"] * 3 + ["B"] * 3})
+    result = audit_differential_expression(sample_metadata=metadata)
+    missing = next(c for c in result.checks if c.check_id == "column_donor")
+    assert missing.status.value == "MISSING_EVIDENCE" and missing.required_for_pass
+    assert "--donor-col" in missing.summary and "replicate_id" in missing.summary
+    assert "n_donors" not in result.cohort_summary
+    explicit = audit_differential_expression(sample_metadata=metadata, donor_col="replicate_id")
+    assert explicit.cohort_summary["n_donors"] == 6
+    metadata["donor_id"] = ["D1"] * 3 + ["D2"] * 3
+    two = audit_differential_expression(sample_metadata=metadata)
+    assert two.cohort_summary["n_donors"] == 2

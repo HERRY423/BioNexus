@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### DE audit and evidence reporting
+
+- Generic replicate IDs now require confirmation before the audit counts biological donors.
+- Public DE benchmark reports separate developer and verified non-author cases and expose denominators by failure family. Rule rehearsal commands display unavailable metrics explicitly.
+- The release notes carry the withdrawal of generated approvals, simulated second-host agreement and unsupported claims in BN-PB-IV-006, BN-ANN-IV-004 and BN-SP-IV-002. [Original records and corrections](docs/trust-restoration.md)
+
 ### 1.0.0 release candidate for the stable tag
 
 - `audit-de` reads Seurat, Scanpy, DESeq2, PyDESeq2, edgeR and muscat exports and can confirm metadata columns interactively.

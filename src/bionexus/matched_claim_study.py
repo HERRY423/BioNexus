@@ -65,7 +65,7 @@ def validate_matched_plan(plan: dict) -> dict:
             raise ValueError("rate margins must be in [0, 1]")
     if endpoints["minimum_valid_retention"] <= 0:
         raise ValueError("positive absolute retention floor required to reject hold-all")
-    dataset_clusters = {}
+    dataset_clusters: dict[str, str] = {}
     for case in cases.values():
         cluster = _text(case.get("study_cluster_id"))
         _hash(case.get("execution_evidence_sha256"))
@@ -201,8 +201,8 @@ def _effects(rows: list[dict]) -> dict:
     costs = [r["costs"]["minutes_saved"] for r in rows]
     return {
         "tasks": len(rows), "valid_tasks": len(valid), "invalid_tasks": len(invalid),
-        "unsupported_reduction": invalid_b - invalid_a if invalid else None,
-        "valid_retention_change": valid_a - valid_b if valid else None,
+        "unsupported_reduction": invalid_b - invalid_a if invalid_b is not None and invalid_a is not None else None,
+        "valid_retention_change": valid_a - valid_b if valid_a is not None and valid_b is not None else None,
         "assisted_valid_retention": valid_a,
         "minutes_saved_per_task": sum(costs) / len(costs) if costs and all(c is not None for c in costs) else None,
     }
@@ -303,7 +303,7 @@ def score_matched_study(plan: dict, observations: dict, *, evidence_root: Path |
     }
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("template")

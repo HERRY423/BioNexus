@@ -46,51 +46,51 @@ def handle_closed_loop(args: argparse.Namespace) -> int:
     elif action == "nicheformer":
         adata_cells = ad.read_h5ad(args.cells)
         adata_spatial = ad.read_h5ad(args.spatial)
-        cfg = NicheFormerConfig(n_niche_classes=args.niches)
-        ad_sp, res = forecast_spatial_niche(adata_cells, adata_spatial, config=cfg)
+        niche_config = NicheFormerConfig(n_niche_classes=args.niches)
+        ad_sp, forecast = forecast_spatial_niche(adata_cells, adata_spatial, config=niche_config)
         if getattr(args, "json", False):
-            print(json.dumps(res.to_dict(), indent=2))
-            return 0 if res.success else 1
+            print(json.dumps(forecast.to_dict(), indent=2))
+            return 0 if forecast.success else 1
         print("\n=== BioNexus NicheFormer Spatial Niche Forecast ===")
-        print(f"Status:               {res.status}")
-        print(f"Spots Evaluated:      {res.n_spots:,}")
-        print(f"Niche Types:          {res.n_niche_types}")
-        print(f"Dominant Breakdown:   {res.dominant_niche_distribution}")
-        print(f"Backend Used:         {res.backend_used}")
-        for note in res.execution_notes:
+        print(f"Status:               {forecast.status}")
+        print(f"Spots Evaluated:      {forecast.n_spots:,}")
+        print(f"Niche Types:          {forecast.n_niche_types}")
+        print(f"Dominant Breakdown:   {forecast.dominant_niche_distribution}")
+        print(f"Backend Used:         {forecast.backend_used}")
+        for note in forecast.execution_notes:
             print(f"  Note: {note}")
         if args.output:
             ad_sp.write_h5ad(args.output)
             print(f"Saved spatial dataset with niches to: {args.output}")
-        return 0 if res.success else 1
+        return 0 if forecast.success else 1
 
     elif action == "run":
         adata_cells = ad.read_h5ad(args.cells)
         adata_spatial = ad.read_h5ad(args.spatial)
         target_genes = [g.strip() for g in args.genes.split(",") if g.strip()]
-        res = run_perturbation_to_niche_closed_loop(
+        evaluation = run_perturbation_to_niche_closed_loop(
             adata_cells=adata_cells,
             adata_spatial=adata_spatial,
             target_genes=target_genes,
             mode=args.mode,
         )
         if getattr(args, "json", False):
-            print(json.dumps(res.to_dict(), indent=2))
-            return 0 if res.success else 1
+            print(json.dumps(evaluation.to_dict(), indent=2))
+            return 0 if evaluation.success else 1
         print("\n=== BioNexus Dry-Wet Closed-Loop Evaluation Pipeline ===")
-        print(f"Status:               {res.status}")
-        print(f"Target Perturbation:  {', '.join(res.target_perturbation)} ({res.perturbation_mode.upper()})")
+        print(f"Status:               {evaluation.status}")
+        print(f"Target Perturbation:  {', '.join(evaluation.target_perturbation)} ({evaluation.perturbation_mode.upper()})")
         print("\nSpatial Niche Remodeling Shifts:")
-        for niche, score in res.top_remodeled_niches:
+        for niche, score in evaluation.top_remodeled_niches:
             print(f"  * {niche:<32}: {score:+.2%}")
         print("\nWet-Lab Hypothesis & Validation Protocol:")
-        for hyp in res.wet_lab_hypothesis_card.get("primary_hypotheses", []):
+        for hyp in evaluation.wet_lab_hypothesis_card.get("primary_hypotheses", []):
             print(f"  [Hypothesis] {hyp}")
-        for assay in res.wet_lab_hypothesis_card.get("recommended_wet_lab_assays", []):
+        for assay in evaluation.wet_lab_hypothesis_card.get("recommended_wet_lab_assays", []):
             print(f"  [Assay]      {assay}")
-        for note in res.execution_notes:
+        for note in evaluation.execution_notes:
             print(f"  Note: {note}")
-        return 0 if res.success else 1
+        return 0 if evaluation.success else 1
 
     return 0
 

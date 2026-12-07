@@ -109,3 +109,12 @@ def test_numbering_freeze_is_required(tmp_path):
     (tmp_path / "registry.yaml").write_text(yaml.safe_dump(raw), encoding="utf-8")
     errors = validate_spec_registry(tmp_path)
     assert any("numbering_freeze.max_id is required" in error for error in errors)
+
+
+def test_public_maturity_counts_follow_the_registry():
+    root = Path(__file__).resolve().parents[2]
+    docs = yaml.safe_load((root / "spec/registry.yaml").read_text())["documents"]
+    active = sum(entry["status"] == "active" for entry in docs)
+    assert f"Of {len(docs)} engineering specifications, {active} are active and {len(docs) - active}" in (
+        root / "README.md"
+    ).read_text(encoding="utf-8")

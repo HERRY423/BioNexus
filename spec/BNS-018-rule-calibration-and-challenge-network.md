@@ -1,6 +1,6 @@
 # BNS-018: Scientific Rule Calibration & Challenge Network
 
-**Status**: Development / Unverified | **Version**: 1.1-trust-reset | **Supersedes**: none
+**Status**: **Experimental** (`development_unverified`) | **Version**: 1.1-trust-reset | **Supersedes**: none
 **Applies to**: `src/bionexus/rule_calibration.py`, `src/bionexus/empirical_warrant.py`, `src/bionexus/annotation_evidence.py`, `src/bionexus/rule_provenance.py`, `src/bionexus/data/rule_registry.json`, `src/bionexus/data/empirical_calibration_registry.json`
 **Normative language**: RFC 2119 / RFC 8174. Requirement IDs are stable and never reused.
 

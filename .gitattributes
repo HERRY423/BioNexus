@@ -23,6 +23,7 @@ validation/**/INFERENTIAL_STRESS_REPORT.json -text
 validation/**/PREREGISTRATION.json -text
 validation/ivn/REGISTRY.json -text
 validation/rules/** -text
+src/bionexus/data/frozen_holdout_benchmark.json -text whitespace=cr-at-eol
 cross-host/MULTI_LAB_DOSSIER.json -text
 validation/EVIDENCE_INDEX.json -text
 README.md -text
